@@ -1,7 +1,6 @@
 ---
 name: "Justin Bezner"
 title: "Chair"
-phone: "(512) 825-2707"
 photo: "/Assets/Justin-Bezner.webp"
 order: 1
 type: "county_leadership"

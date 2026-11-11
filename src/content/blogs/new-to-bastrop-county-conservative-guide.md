@@ -47,7 +47,7 @@ BCRP holds monthly meetings at our office at **443 Highway 71 West in Bastrop**.
 
 Every newcomer brings something. Some bring time. Some bring skills – communications, finance, technology, organizing. Some bring connections, energy, or simply a willingness to knock on doors during the next election. Whatever you bring, BCRP can use it.
 
-A short conversation with our County Chair – [(512) 825-2707](tel:5128252707) – will get you matched to something that fits your life and your strengths.
+A short conversation with our County Chair will get you matched to something that fits your life and your strengths.
 
 ### A final word
 
