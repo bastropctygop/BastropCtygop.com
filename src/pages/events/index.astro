@@ -16,7 +16,7 @@ const pastEvents = sortedEvents.filter((e) => new Date(e.data.date) < today);
 
 <PageLayout
   title="Events"
-  description="Find upcoming Republican events, meetings, parades, and fundraisers in Bastrop County, TX. Stay connected with the Bastrop County Republican Party and get involved in your community."
+  description="Republican events, meetings, parades, and fundraisers in Bastrop County, TX. Stay connected with the Bastrop County Republican Party and get involved in your community."
 >
   <section class="py-10 lg:py-16">
     <div class="container max-w-4xl">
@@ -32,12 +32,12 @@ const pastEvents = sortedEvents.filter((e) => new Date(e.data.date) < today);
       </div>
 
       <!-- Upcoming Events -->
-      {upcomingEvents.length > 0 && (
-        <div class="mb-12">
-          <h2 class="text-xl font-bold text-navy mb-6 flex items-center gap-2">
-            <span class="w-2 h-2 bg-red-primary rounded-full"></span>
-            Upcoming Events
-          </h2>
+      <div class="mb-12">
+        <h2 class="text-xl font-bold text-navy mb-6 flex items-center gap-2">
+          <span class="w-2 h-2 bg-red-primary rounded-full"></span>
+          Upcoming Events
+        </h2>
+        {upcomingEvents.length > 0 ? (
           <div class="space-y-4">
             {upcomingEvents.map((event) => (
               <EventCard
@@ -50,8 +50,15 @@ const pastEvents = sortedEvents.filter((e) => new Date(e.data.date) < today);
               />
             ))}
           </div>
-        </div>
-      )}
+        ) : (
+          <div class="bg-white rounded-xl border border-gray-200 p-6 lg:p-8">
+            <p class="text-lg font-semibold text-text-primary mb-2">No upcoming events right now.</p>
+            <p class="text-text-secondary mb-4">
+              Check back soon. Sign up for the <a href="/newsletter/" class="text-navy font-semibold hover:text-red-primary underline">newsletter</a> and we will let you know when the next gathering is announced.
+            </p>
+          </div>
+        )}
+      </div>
 
       <!-- Past Events -->
       {pastEvents.length > 0 && (
@@ -82,7 +89,7 @@ const pastEvents = sortedEvents.filter((e) => new Date(e.data.date) < today);
           </div>
           <div>
             <h3 class="font-bold text-text-primary text-sm">Boots & BBQ Fundraiser</h3>
-            <p class="text-xs text-text-secondary">9th Annual Fundraiser – Sept 19, 2026</p>
+            <p class="text-xs text-text-secondary">Held September 19, 2026</p>
           </div>
         </a>
 

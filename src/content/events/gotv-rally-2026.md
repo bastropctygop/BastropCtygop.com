@@ -5,8 +5,7 @@ time: "1:30 PM – 5:00 PM"
 location: "Bastrop Convention Center"
 address: "1408 Chestnut Street, Bastrop, Texas 78602"
 category: "Political"
-description: "GOP Get Out the Vote Rally sponsored by Bastrop County Republican Party and Lost Pines Republican Women. Featuring live band The Nite Shift, GOP candidates, and emcee Tim Young. Free admission, open to the public."
-registration_url: "https://lostpinesrw.club/2026/09/18/gop-rally-october-4/"
+description: "The Bastrop County Republican Party and Lost Pines Republican Women hosted the GOP Get Out the Vote Rally on Sunday, October 4, 2026. Thank you to everyone who attended."
 featured_image: "/Assets/gotv-rally-2026-flyer.png"
 ---
 
@@ -16,7 +15,7 @@ featured_image: "/Assets/gotv-rally-2026-flyer.png"
 
 **Vote Like Your Country Depends On It… Because It Does!**
 
-The **Bastrop County Republican Party** and **Lost Pines Republican Women** invite you to the **GOP Get Out the Vote Rally** — a free, public event to register voters, celebrate Republican accomplishments, and energize conservative voters for Election Day.
+The **Bastrop County Republican Party** and **Lost Pines Republican Women** hosted the **GOP Get Out the Vote Rally** on Sunday, October 4, 2026. It was a free, public gathering to register voters, celebrate Republican accomplishments, and encourage conservative voters ahead of Election Day. Thank you to everyone who came.
 
 ### Event Details
 
@@ -26,19 +25,19 @@ The **Bastrop County Republican Party** and **Lost Pines Republican Women** invi
 | **Time** | 1:30 PM – 5:00 PM |
 | **Location** | Bastrop Convention Center |
 | **Address** | 1408 Chestnut Street, Bastrop, Texas 78602 |
-| **Admission** | FREE — Open to the Public |
+| **Admission** | Free and open to the public |
 
-### What to Expect
+### What the Rally Included
 
 - 🎵 **Live Band** — The Nite Shift
-- 🏛️ **GOP Candidates** — Statewide, Judicial, and County candidates
-- 🎤 **Emcee: Tim Young** — Comedian, Host, Speaker, Author, and Host of @TimRunsHisMouth
+- 🏛️ **GOP Candidates** — Statewide, judicial, and county candidates
+- 🎤 **Emcee: Tim Young** — Comedian, host, speaker, author, and host of @TimRunsHisMouth
 
-### Why Attend?
+### About the Rally
 
-This is a rally to register voters, remind Republicans of our accomplishments over 18 months, and energize Republican voters for Election Day. Hear from candidates, enjoy live music, and leave fired up to elect our great candidates.
+The afternoon reminded Republicans of accomplishments over the previous 18 months and encouraged voters ahead of Election Day. Guests heard from candidates, enjoyed live music, and were sent out to support our candidates.
 
-**Make a Plan to Vote • Take 10 Friends • Keep Texas Red**
+The message of the day was to make a plan to vote, bring friends, and keep Texas red.
 
 ### Sponsors
 

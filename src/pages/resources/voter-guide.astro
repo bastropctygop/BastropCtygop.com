@@ -11,7 +11,7 @@ const candidates = [
     level: 'federal',
     party: 'Republican',
     photo: '/BCRP-Logo.webp',
-    bio: 'Former Texas Attorney General running to defend conservative Texas values, border security, and constitutional liberties in the U.S. Senate.',
+    bio: 'Former Texas Attorney General who ran to defend conservative Texas values, border security, and constitutional liberties in the U.S. Senate.',
     website: 'https://www.kenpaxton.com',
     donate: 'https://www.kenpaxton.com'
   },
@@ -21,7 +21,7 @@ const candidates = [
     level: 'federal',
     party: 'Republican',
     photo: '/BCRP-Logo.webp',
-    bio: 'Running to represent the 10th Congressional District with a focus on border security, economic growth, and defending our constitutional rights.',
+    bio: 'Ran to represent the 10th Congressional District with a focus on border security, economic growth, and defending our constitutional rights.',
     website: 'https://www.goberforcongress.com',
     donate: 'https://www.goberforcongress.com'
   },
@@ -362,8 +362,8 @@ const candidates = [
 const voterGuideSchema = {
   "@context": "https://schema.org",
   "@type": "WebPage",
-  "name": "2026 Republican Voter Guide - Bastrop County",
-  "description": "The official Republican Voter Guide for Bastrop County, Texas. View endorsed candidates for Federal, State, and Local offices.",
+  "name": "2026 Republican Voter Guide Archive - Bastrop County",
+  "description": "An archive of the Republican candidates who were on the ballot in Bastrop County for the 2026 elections.",
   "publisher": {
     "@type": "PoliticalParty",
     "name": "Bastrop County Republican Party",
@@ -373,8 +373,8 @@ const voterGuideSchema = {
 ---
 
 <PageLayout 
-  title="2026 Voter Guide" 
-  description="Your comprehensive guide to Republican candidates on the ballot in Bastrop County. Educate yourself before heading to the polls."
+  title="2026 Voter Guide Archive" 
+  description="An archive of the Republican candidates who were on the ballot in Bastrop County for the 2026 elections. Those elections are over."
   jsonLd={voterGuideSchema}
 >
   <div class="bg-gray-50/50 py-16 lg:py-24 min-h-screen">
@@ -383,12 +383,13 @@ const voterGuideSchema = {
       <!-- Page Header -->
       <div class="mb-12 text-center md:text-left md:flex md:items-end md:justify-between border-b border-gray-200 pb-8">
         <div class="max-w-2xl">
+          <p class="text-xs font-bold uppercase tracking-widest text-red-primary mb-2">Archive</p>
           <h1 class="text-4xl md:text-5xl font-serif font-bold text-navy mb-4 inline-block relative">
             2026 Voter Guide
             <div class="absolute -bottom-2 left-0 w-1/3 h-1 bg-red-primary rounded-full"></div>
           </h1>
           <p class="text-text-secondary text-lg leading-relaxed mt-2">
-            The official listing of Republican candidates representing conservative principles on the ballot in Bastrop County.
+            A record of the Republican candidates who were on the ballot in Bastrop County.
           </p>
         </div>
         
@@ -401,6 +402,15 @@ const voterGuideSchema = {
             Voter Deadlines & ID Info
           </a>
         </div>
+      </div>
+
+      <div class="mb-10 rounded-xl border border-gold/40 bg-amber-50 p-5 md:p-6 text-navy">
+        <p class="font-bold mb-2">The 2026 elections are over.</p>
+        <p class="text-sm md:text-base leading-relaxed">
+          This page is kept as an archive of the candidates who were on the ballot. For current officeholders, see
+          <a href="/resources/elected-officials/" class="font-semibold underline hover:text-red-primary">Elected Officials</a>.
+          The homepage recognizes these 2026 general election winners: Michael Cloud, Charles Schwertner, Stan Gerdes, David Glass, and Zachary Carter.
+        </p>
       </div>
 
       <!-- Categories Filter Tabs -->
@@ -449,7 +459,7 @@ const voterGuideSchema = {
 
             <div class="p-6 md:p-8 bg-gray-50 border-t border-gray-100 flex flex-wrap gap-2 justify-between items-center">
               <span class="text-xs font-bold uppercase tracking-wider text-gray-400">
-                {cand.level} ballot
+                2026 {cand.level}
               </span>
               
               <div class="flex items-center gap-2">
@@ -459,7 +469,7 @@ const voterGuideSchema = {
                   rel="noopener noreferrer" 
                   class="inline-flex items-center text-xs font-bold text-navy hover:text-red-primary transition-colors py-1.5 px-3 rounded-md hover:bg-navy/5"
                 >
-                  Campaign Site
+                  Website
                   <svg class="w-3.5 h-3.5 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                   </svg>

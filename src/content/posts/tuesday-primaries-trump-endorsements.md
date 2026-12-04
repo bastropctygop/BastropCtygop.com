@@ -2,10 +2,12 @@
 title: "Tuesday Primary Watch: Trump-Backed Challengers Take on GOP Incumbents"
 date: 2026-05-05
 category: "Elections"
-excerpt: "President Trump's campaign to reshape the Republican Party moves through Indiana and Ohio on Tuesday, with seven state senators facing Trump-backed primary challengers in a test of the president's political influence."
+excerpt: "Published May 5, 2026. A look at that Tuesday's primaries in Indiana and Ohio, and what they suggested heading into the 2026 midterms. Those elections have since been held."
 author: "BCRP News Desk"
 tags: ["Elections", "Primaries", "Trump", "Indiana", "Ohio", "Republican Party"]
 ---
+
+> **Editor's note (December 2026):** This report was published on May 5, 2026, about that week's primaries in Indiana and Ohio. The 2026 midterms it looks ahead to have passed. For voting resources, visit the [Voter Hub](/resources/voter-hub/). For current officeholders, see [Elected Officials](/resources/elected-officials/).
 
 ## Tuesday Primary Watch: Trump-Backed Challengers Take on GOP Incumbents
 

@@ -7,7 +7,6 @@ const precinctChairs = [
   { precinct: '1002', name: 'Vacant', email: '', vacant: true, district: '10' },
   { precinct: '1003', name: 'Cathy Martinez', email: 'cathymartinez141@gmail.com', district: '10' },
   { precinct: '1004', name: 'Debbie Denny', email: 'ddenny001@gmail.com', district: '10' },
-  { precinct: '1005', name: 'Beverly Watts', email: 'bevwatts2011@gmail.com', district: '27' },
   { precinct: '1006', name: 'Michael Dickson', email: 'mike@goofythat.com', district: '10' },
   { precinct: '1007', name: 'Monica Carson', email: 'precinctchair1007@bastropctygop.com', district: '27' },
   { precinct: '1008', name: 'Lesley Guthrie', email: 'lesleygguthrie@gmail.com', district: '27' },
@@ -302,7 +301,7 @@ const precinctChairs = [
       let popupContent = `
         <div style="font-family: sans-serif; font-size: 13px; line-height: 1.4; color: #1a1a1a;">
           <h4 style="margin: 0 0 5px; font-weight: bold; color: #0d3b66; font-size: 14px;">Precinct ${pNum}</h4>
-          ${chair.vacant ? '' : `<p style="margin: 0 0 4px;"><strong>Chair:</strong> ${chair.name}</p>`}
+          ${chair.name && !chair.vacant ? `<p style="margin: 0 0 4px;"><strong>Chair:</strong> ${chair.name}</p>` : ''}
           <p style="margin: 0 0 8px;"><strong>US Congress:</strong> District ${chair.district || 'N/A'}</p>
       `;
 
