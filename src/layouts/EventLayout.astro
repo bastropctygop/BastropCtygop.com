@@ -36,6 +36,9 @@ const formattedEndDate = endDate ? endDate.toLocaleDateString('en-US', {
 
 const dateDisplay = endDate ? `${formattedDate} – ${formattedEndDate}` : formattedDate;
 
+const eventEnd = endDate ?? date;
+const isPastEvent = eventEnd.getTime() < Date.now();
+
 const eventSchema = {
   "@context": "https://schema.org",
   "@type": "Event",
@@ -99,7 +102,11 @@ const eventSchema = {
               </div>
             )}
 
-            {registrationUrl && (
+            {isPastEvent && (
+              <p class="text-sm font-semibold text-text-secondary">This event has already taken place.</p>
+            )}
+
+            {registrationUrl && !isPastEvent && (
               <a
                 href={registrationUrl}
                 target="_blank"

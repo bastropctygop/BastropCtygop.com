@@ -8,6 +8,8 @@ featured_image: "/images/blogs/independence_day_blog_1783348350351.png"
 tags: ["4th of July", "Independence Day", "Conservative Values", "American Founding"]
 ---
 
+> **Editor's note (December 2026):** This commentary was published on July 4, 2026. The Smithville parade mentioned below was held that day. For current gatherings, see the [events page](/events/).
+
 Every year on the Fourth of July, we gather with our families, fire up the grill, watch the fireworks, and celebrate the birthday of the greatest nation in the history of the world. Here in Bastrop County, we do it with Texas-sized pride — parades through Smithville, flags lining Main Street, and neighbors who still know each other by name.
 
 But beneath the celebration is something deeper. Independence Day isn't just a holiday — it's a reminder of the ideas that made America possible. And those ideas are, at their core, conservative ideas.

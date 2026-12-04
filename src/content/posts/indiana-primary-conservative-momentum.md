@@ -2,10 +2,12 @@
 title: "Indiana Primary Results Strengthen Conservative Momentum"
 date: 2026-05-07
 category: "National News"
-excerpt: "Recent primary election results in Indiana are being hailed as a significant victory for the conservative movement, signaling continued momentum heading into the midterms."
+excerpt: "Published May 7, 2026. Primary results in Indiana were reported as a victory for the conservative movement during the 2026 midterm year. Those elections have since been held."
 author: "BCRP News Desk"
 tags: ["Elections", "GOP", "Indiana Primary", "Conservative Movement"]
 ---
+
+> **Editor's note (December 2026):** This report was published on May 7, 2026. The November 2026 elections it looks ahead to have passed. For voting resources, visit the [Voter Hub](/resources/voter-hub/). For current officeholders, see [Elected Officials](/resources/elected-officials/).
 
 ## Indiana Primary Results Strengthen Conservative Momentum
 

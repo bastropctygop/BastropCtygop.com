@@ -2,10 +2,12 @@
 title: "Paxton Takes on Talarico: Texas Senate Race Heats Up for November"
 date: 2026-07-24
 category: "Texas News"
-excerpt: "Attorney General Ken Paxton is squaring off against Democrat James Talarico in one of the most-watched Senate races in the country. Paxton slams his opponent as hostile to law enforcement."
+excerpt: "Published July 24, 2026. A report on the U.S. Senate race between Republican nominee Ken Paxton and Democrat James Talarico ahead of the November 3 general election, which has since been held."
 author: "BCRP News Desk"
 tags: ["Texas Politics", "Senate Race", "Ken Paxton", "Elections", "2026 Midterms"]
 ---
+
+> **Editor's note (December 2026):** This report was published on July 24, 2026, before the November 3 general election. That election has passed. For voting resources, visit the [Voter Hub](/resources/voter-hub/). For current officeholders, see [Elected Officials](/resources/elected-officials/).
 
 ## Paxton Takes on Talarico: Texas Senate Race Heats Up for November
 

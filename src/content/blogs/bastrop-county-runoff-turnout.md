@@ -2,11 +2,13 @@
 title: "The May 26 Runoff: Why Bastrop County's Turnout Decides Texas's Future"
 date: 2026-05-21
 category: "Texas News"
-excerpt: "The May 26 Senate runoff between Ken Paxton and John Cornyn will be decided by turnout – and Bastrop County conservatives are positioned to make the difference. Here's what's at stake."
+excerpt: "Published May 21, 2026, ahead of the May 26 Senate runoff between Ken Paxton and John Cornyn. That runoff has since been held."
 author: "BCRP"
 featured_image: "/images/blogs/runoff-turnout.png"
 tags: ["Senate Runoff", "Paxton", "Cornyn", "Early Voting", "Bastrop County"]
 ---
+
+> **Editor's note (December 2026):** This article was published on May 21, 2026, ahead of the May 26 runoff. That election has passed. For voting resources, visit the [Voter Hub](/resources/voter-hub/). For current officeholders, see [Elected Officials](/resources/elected-officials/).
 
 In just a few short days, Texas Republicans will settle one of the most consequential primary contests in a generation. On **May 26**, voters across the state – including right here in Bastrop County – will choose between **Attorney General Ken Paxton** and **incumbent Senator John Cornyn** to be the GOP nominee for U.S. Senate.
 

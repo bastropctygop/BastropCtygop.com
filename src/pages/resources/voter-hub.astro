@@ -13,7 +13,7 @@ const idRequirements = [
 
 const dates = [
   { event: "Primary Election Day", date: "March 3, 2026" },
-  { event: "Primary Runoff Election (If Needed)", date: "May 26, 2026" },
+  { event: "Primary Runoff Election", date: "May 26, 2026" },
   { event: "General Election Voter Registration Deadline", date: "October 5, 2026" },
   { event: "Early Voting for General Election", date: "Oct 19 - Oct 30, 2026" },
   { event: "General Election Day", date: "November 3, 2026" }
@@ -22,7 +22,7 @@ const dates = [
 
 <PageLayout 
   title="Voter Resources Hub" 
-  description="Everything you need to vote in Bastrop County: election dates, ID requirements, registration links, and ballot information."
+  description="Voter registration and ID requirements for Bastrop County, plus a record of the 2026 election dates. Those elections have passed."
 >
   <div class="bg-gray-50/50 py-16 lg:py-24 min-h-screen">
     <div class="container mx-auto max-w-5xl px-4">
@@ -35,7 +35,7 @@ const dates = [
         </h1>
         
         <p class="text-text-secondary text-lg leading-relaxed max-w-3xl">
-          Voting is your fundamental right and civic duty. This hub provides all the information you need to ensure your voice is heard in Bastrop County. Check your registration status, review ID requirements, and mark your calendar for upcoming elections.
+          Voting is your fundamental right and civic duty. Check your registration status and review the photo ID Texas requires at the polls. The 2026 primary, runoff, and general election have passed. For current officeholders, see our <a href="/resources/elected-officials/" class="text-navy font-semibold underline hover:text-red-primary">elected officials</a> page. A future election calendar will be posted when dates are announced.
         </p>
       </div>
 
@@ -71,7 +71,7 @@ const dates = [
           </div>
           <h2 class="text-2xl font-bold text-navy mb-4">Sample Ballots</h2>
           <p class="text-text-secondary mb-8">
-            Review your sample ballot before heading to the polls. Visit the official Bastrop County Elections website for the most current information.
+            Sample ballots for each election are published by Bastrop County Elections. Visit the official website when the next election's ballot is posted.
           </p>
           <a href="https://bastropvotes.org/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 bg-red-primary hover:bg-red-dark text-white font-bold py-3 px-6 rounded-lg transition-colors">
             Visit BastropVotes.org
@@ -88,7 +88,8 @@ const dates = [
         
         <!-- Key Dates (Col span 5) -->
         <div class="lg:col-span-5 space-y-6">
-          <h2 class="text-3xl font-serif font-bold text-navy mb-6">2026 Key Election Dates</h2>
+          <h2 class="text-3xl font-serif font-bold text-navy mb-3">2026 Election Dates</h2>
+          <p class="text-sm text-text-secondary mb-6">These dates have passed. They are kept here as a record of the 2026 election calendar.</p>
           
           <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
             <div class="divide-y divide-gray-100">

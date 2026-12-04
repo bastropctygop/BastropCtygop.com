@@ -2,10 +2,12 @@
 title: "Polling Shows Paxton Leading in Senate Primary Runoff"
 date: 2026-05-07
 category: "Texas News"
-excerpt: "A recent University of Houston poll shows Attorney General Ken Paxton with a narrow lead over incumbent Senator John Cornyn ahead of the highly anticipated May 26 runoff election."
+excerpt: "Published May 7, 2026. A University of Houston poll showed Attorney General Ken Paxton with a narrow lead over Senator John Cornyn ahead of the May 26 runoff, which has since been held."
 author: "BCRP News Desk"
 tags: ["Texas Politics", "Elections", "Senate Race", "Ken Paxton", "John Cornyn"]
 ---
+
+> **Editor's note (December 2026):** This report was published on May 7, 2026, before the May 26 runoff. That election has passed. For voting resources, visit the [Voter Hub](/resources/voter-hub/). For current officeholders, see [Elected Officials](/resources/elected-officials/).
 
 ## Polling Shows Paxton Leading in Senate Primary Runoff
 

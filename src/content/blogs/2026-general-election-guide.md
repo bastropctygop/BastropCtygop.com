@@ -2,11 +2,13 @@
 title: "What Bastrop County Conservatives Need to Know About the 2026 General Election"
 date: 2026-06-12
 category: "Elections"
-excerpt: "The 2026 General Election is November 3. Here's your complete guide to key races, important deadlines, and how to make sure your vote counts in Bastrop County."
+excerpt: "Published June 12, 2026. A guide to the November 3, 2026 general election: key races, deadlines, and how Bastrop County conservatives prepared to vote. That election has since been held."
 author: "BCRP"
 featured_image: "/images/blogs/election_2026_blog_1783348323726.png"
 tags: ["2026 Election", "Voter Guide", "General Election", "Bastrop County"]
 ---
+
+> **Editor's note (December 2026):** This article was published on June 12, 2026, before the November 3 general election. That election has passed. For voting resources, visit the [Voter Hub](/resources/voter-hub/). For current officeholders, see [Elected Officials](/resources/elected-officials/).
 
 The primaries are behind us. The runoffs are settled. Now comes the main event: the **2026 General Election on November 3**. This is the race that determines who actually holds office — from the Governor's mansion to the Bastrop County Courthouse.
 

@@ -49,7 +49,7 @@ const orgSchema = {
     headline="Keeping Bastrop<br/><span class='text-gold'>Strong, Conservative, & Free</span>"
     subheadline="We are the Bastrop County Republican Party. Dedicated to promoting conservative values, supporting our candidates, and serving our community."
     primaryCta={{ label: 'Donate Now', href: 'https://square.link/u/p4rKmX9I' }}
-    secondaryCta={{ label: 'Upcoming Events', href: '/events/' }}
+    secondaryCta={{ label: upcomingEvents.length > 0 ? 'Upcoming Events' : 'Events', href: '/events/' }}
     backgroundImage="/scenic_view_of_colorado_river_in_bastrop_texas.png"
     mobileBackgroundImage="/texas-hero.png"
   />
@@ -64,18 +64,20 @@ const orgSchema = {
 
 
   <!-- Upcoming Events -->
-  {upcomingEvents.length > 0 && (
-    <section class="py-12 lg:py-16 bg-gray-light">
-      <div class="container">
-        <div class="flex items-center justify-between mb-8">
-          <h2 class="text-2xl lg:text-3xl font-extrabold text-text-primary">Upcoming Events</h2>
+  <section class="py-12 lg:py-16 bg-gray-light">
+    <div class="container">
+      <div class="flex items-center justify-between mb-8">
+        <h2 class="text-2xl lg:text-3xl font-extrabold text-text-primary">Upcoming Events</h2>
+        {upcomingEvents.length > 0 && (
           <a href="/events/" class="text-sm font-medium text-navy hover:text-red-primary transition-colors inline-flex items-center gap-1">
             View All
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3" />
             </svg>
           </a>
-        </div>
+        )}
+      </div>
+      {upcomingEvents.length > 0 ? (
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {upcomingEvents.map((event) => (
             <EventCard
@@ -88,9 +90,24 @@ const orgSchema = {
             />
           ))}
         </div>
-      </div>
-    </section>
-  )}
+      ) : (
+        <div class="bg-white rounded-xl border border-gray-medium p-8 lg:p-10 text-center max-w-2xl mx-auto">
+          <h3 class="text-xl font-bold text-text-primary mb-3">No upcoming events right now</h3>
+          <p class="text-text-secondary mb-6">
+            Check back soon. Sign up for the newsletter and we will let you know when the next gathering is announced.
+          </p>
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <a href="/newsletter/" class="inline-flex items-center justify-center bg-red-primary hover:bg-red-dark text-white font-bold text-sm px-5 py-3 rounded-lg transition-colors">
+              Sign Up for the Newsletter
+            </a>
+            <a href="/events/" class="inline-flex items-center justify-center border-2 border-navy text-navy hover:bg-navy hover:text-white font-bold text-sm px-5 py-3 rounded-lg transition-colors">
+              View Past Events
+            </a>
+          </div>
+        </div>
+      )}
+    </div>
+  </section>
 
 
 
