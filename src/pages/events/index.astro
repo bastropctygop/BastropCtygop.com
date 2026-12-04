@@ -8,10 +8,12 @@ import { byDateAsc, eventStart, eventsInYear, isUpcoming, startOfToday } from '.
 const sortedEvents = (await getCollection('events')).sort(byDateAsc);
 const today = startOfToday();
 const upcomingEvents = sortedEvents.filter((event) => isUpcoming(event, today));
+const events2026 = eventsInYear(sortedEvents, 2026);
 const events2025 = eventsInYear(sortedEvents, 2025);
-const pastEvents = sortedEvents.filter(
-  (event) => !isUpcoming(event, today) && eventStart(event).getUTCFullYear() !== 2025
-);
+const pastEvents = sortedEvents.filter((event) => {
+  const year = eventStart(event).getUTCFullYear();
+  return !isUpcoming(event, today) && year !== 2025 && year !== 2026;
+});
 ---
 
 <PageLayout
@@ -60,6 +62,21 @@ const pastEvents = sortedEvents.filter(
         )}
       </div>
 
+      <!-- 2026 Events -->
+      {events2026.length > 0 && (
+        <div class="mb-12" id="2026-events">
+          <h2 class="text-xl font-bold text-navy mb-3 flex items-center gap-2">
+            <span class="w-2 h-2 bg-red-primary rounded-full"></span>
+            2026 Events
+          </h2>
+          <p class="text-text-secondary mb-6">
+            A record of the meetings, parades, fundraisers, and other gatherings the party held in 2026, listed in date order.
+            The same list is on the <a href="/events/2026/" class="text-navy font-semibold hover:text-red-primary underline">2026 events page</a>.
+          </p>
+          <EventArchiveList events={events2026} headingLevel="h3" />
+        </div>
+      )}
+
       <!-- 2025 Events -->
       {events2025.length > 0 && (
         <div class="mb-12" id="2025-events">
@@ -95,7 +112,19 @@ const pastEvents = sortedEvents.filter(
       )}
 
       <!-- Quick Links -->
-      <div class="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div class="mt-12 grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <a href="/events/2026/" class="flex items-center gap-3 bg-gray-light rounded-xl p-5 hover:shadow-[var(--shadow-card-hover)] transition-all border border-gray-200/60">
+          <div class="w-10 h-10 rounded-lg bg-navy flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="font-bold text-text-primary text-sm">2026 Events</h3>
+            <p class="text-xs text-text-secondary">Meetings, parades, and fundraisers from 2026</p>
+          </div>
+        </a>
+
         <a href="/events/2025/" class="flex items-center gap-3 bg-gray-light rounded-xl p-5 hover:shadow-[var(--shadow-card-hover)] transition-all border border-gray-200/60">
           <div class="w-10 h-10 rounded-lg bg-navy flex items-center justify-center shrink-0">
             <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">

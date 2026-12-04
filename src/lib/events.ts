@@ -19,7 +19,9 @@ export function isUpcoming(event: EventEntry, today = startOfToday()): boolean {
 }
 
 export function byDateAsc(a: EventEntry, b: EventEntry): number {
-  return eventStart(a).getTime() - eventStart(b).getTime();
+  const diff = eventStart(a).getTime() - eventStart(b).getTime();
+  if (diff !== 0) return diff;
+  return a.data.time.localeCompare(b.data.time);
 }
 
 export function eventsInYear(events: EventEntry[], year: number): EventEntry[] {

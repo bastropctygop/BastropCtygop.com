@@ -28,6 +28,7 @@ const events = defineCollection({
     description: z.string(),
     registration_url: z.string().optional(),
     facebook_url: z.string().url().optional(),
+    page_url: z.string().startsWith('/').optional(),
     listing_only: z.boolean().default(false),
     featured_image: z.string().optional(),
   }),

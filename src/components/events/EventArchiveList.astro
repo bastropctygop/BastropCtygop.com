@@ -52,20 +52,30 @@ function formatLongDate(date: Date): string {
                 </p>
                 <p class="mt-1 text-sm text-text-secondary">{venue}</p>
                 <p class="mt-3 text-sm text-text-primary leading-relaxed">{event.data.description}</p>
-                {event.data.facebook_url && (
-                  <a
-                    href={event.data.facebook_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="inline-flex items-center gap-1.5 mt-3 text-sm font-semibold text-navy hover:text-red-primary transition-colors"
-                  >
-                    View on Facebook
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                    </svg>
-                    <span class="sr-only">(opens in a new tab)</span>
-                  </a>
-                )}
+                <div class="flex flex-wrap items-center gap-x-5 gap-y-2 mt-3">
+                  {(event.data.page_url || !event.data.listing_only) && (
+                    <a
+                      href={event.data.page_url ?? `/events/${event.id}/`}
+                      class="inline-flex items-center gap-1.5 text-sm font-semibold text-navy hover:text-red-primary transition-colors"
+                    >
+                      Event details
+                    </a>
+                  )}
+                  {event.data.facebook_url && (
+                    <a
+                      href={event.data.facebook_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="inline-flex items-center gap-1.5 text-sm font-semibold text-navy hover:text-red-primary transition-colors"
+                    >
+                      View on Facebook
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                      </svg>
+                      <span class="sr-only">(opens in a new tab)</span>
+                    </a>
+                  )}
+                </div>
               </div>
             </div>
           </article>
