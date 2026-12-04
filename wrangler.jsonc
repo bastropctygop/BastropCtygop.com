@@ -5,5 +5,8 @@
   "compatibility_date": "2026-12-04",
   "assets": {
     "directory": "./dist"
-  }
+  },
+  // Required so pull-request builds can run `wrangler preview`.
+  // Production settings stay at the top level.
+  "previews": {}
 }
