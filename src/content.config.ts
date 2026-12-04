@@ -27,6 +27,8 @@ const events = defineCollection({
     category: z.enum(['Monthly Meeting', 'Fundraiser', 'Convention', 'Election', 'Community', 'Political']),
     description: z.string(),
     registration_url: z.string().optional(),
+    facebook_url: z.string().url().optional(),
+    listing_only: z.boolean().default(false),
     featured_image: z.string().optional(),
   }),
 });
