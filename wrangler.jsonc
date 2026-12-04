@@ -6,8 +6,8 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    // /api/rss-proxy is not a file in dist. Run the Worker for API routes
-    // so the news page can load RSS headlines. Other paths stay static assets.
+    // /api/rss-proxy and /api/contact are not files in dist. Run the Worker
+    // for API routes. Other paths stay static assets.
     "run_worker_first": ["/api/*"]
   },
   "observability": {
@@ -20,6 +20,13 @@
       "enabled": true,
       "head_sampling_rate": 0.01
     }
+  },
+  // Plain setting, not a secret. "false" stops the copy sent to the party inbox.
+  // Set these with `wrangler secret put` (see docs/contact-form-setup.md):
+  // TURNSTILE_SECRET_KEY, APPS_SCRIPT_URL, APPS_SCRIPT_TOKEN.
+  // Recipient addresses live in worker/contact-directory.js, not in vars.
+  "vars": {
+    "BCC_PARTY": "true"
   },
   // Required so pull-request builds can run `wrangler preview`.
   // Production settings stay at the top level.

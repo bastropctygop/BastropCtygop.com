@@ -2,12 +2,12 @@
 interface Props {
   name: string;
   title: string;
-  email?: string;
+  contactSlug?: string;
   phone?: string;
   photo?: string;
 }
 
-const { name, title, email, phone, photo } = Astro.props;
+const { name, title, contactSlug, phone, photo } = Astro.props;
 
 const initials = name.split(' ').map(n => n[0]).join('').slice(0, 2);
 ---
@@ -26,16 +26,16 @@ const initials = name.split(' ').map(n => n[0]).join('').slice(0, 2);
   <p class="text-sm text-red-primary font-medium mt-1">{title}</p>
 
   <div class="mt-3 flex items-center justify-center gap-2">
-    {email && (
+    {contactSlug && (
       <a
-        href={`mailto:${email}`}
+        href={`/contact/?to=${contactSlug}`}
         class="inline-flex items-center gap-1 text-xs text-navy hover:text-red-primary transition-colors"
-        aria-label={`Email ${name}`}
+        aria-label={`Contact ${name}`}
       >
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
         </svg>
-        Email
+        Contact
       </a>
     )}
     {phone && (

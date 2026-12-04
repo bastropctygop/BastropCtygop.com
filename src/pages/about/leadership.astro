@@ -1,6 +1,7 @@
 ---
 import PageLayout from '../../layouts/PageLayout.astro';
 import LeaderCard from '../../components/ui/LeaderCard.astro';
+import { contactByName } from '../../lib/contacts';
 import { getCollection } from 'astro:content';
 
 const allLeaders = await getCollection('leadership');
@@ -10,7 +11,13 @@ const countyLeaders = allLeaders
 
 // Include vacant positions
 const fullRoster = [
-  ...countyLeaders.map((l) => ({ name: l.data.name, title: l.data.title, email: l.data.email, phone: l.data.phone, photo: l.data.photo })),
+  ...countyLeaders.map((l) => ({
+    name: l.data.name,
+    title: l.data.title,
+    contactSlug: contactByName(l.data.name)?.slug,
+    phone: l.data.phone,
+    photo: l.data.photo,
+  })),
 ];
 
 
@@ -33,7 +40,7 @@ const fullRoster = [
           <LeaderCard
             name={leader.name}
             title={leader.title}
-            email={leader.email}
+            contactSlug={leader.contactSlug}
             phone={leader.phone}
             photo={leader.photo}
           />

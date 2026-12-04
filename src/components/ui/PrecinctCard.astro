@@ -2,12 +2,12 @@
 interface Props {
   precinct: string;
   name: string;
-  email?: string;
+  contactSlug?: string;
   note?: string;
   vacant?: boolean;
 }
 
-const { precinct, name, email, note, vacant = false } = Astro.props;
+const { precinct, name, contactSlug, note, vacant = false } = Astro.props;
 ---
 
 <div class={`rounded-xl border p-4 transition-all duration-300 ${
@@ -16,7 +16,6 @@ const { precinct, name, email, note, vacant = false } = Astro.props;
     : note ? 'border-gray-medium bg-gray-light/60 opacity-70' : 'border-gray-medium bg-white hover:shadow-[var(--shadow-card-hover)]'
 }`}>
   <div class="flex items-center gap-3">
-    <!-- Precinct Badge -->
     <div class={`shrink-0 w-12 h-12 rounded-lg flex items-center justify-center ${
       vacant ? 'bg-gray-medium text-text-muted' : 'bg-navy text-white'
     }`}>
@@ -25,29 +24,23 @@ const { precinct, name, email, note, vacant = false } = Astro.props;
 
     <div class="min-w-0 flex-1">
       <h3 class={`font-bold text-sm ${vacant ? 'text-text-muted' : 'text-text-primary'}`}>
-        {!vacant && email ? (
-          <a href={`mailto:${email}`} class="hover:text-red-primary transition-colors hover:underline">
-            {name}
-          </a>
-        ) : (
-          vacant ? 'Vacant' : name
-        )}
+        {vacant ? 'Vacant' : name}
       </h3>
       {note && (
         <span class="inline-block text-[10px] font-bold uppercase tracking-wider text-red-primary bg-red-primary/10 px-2 py-0.5 rounded mt-1">
           {note}
         </span>
       )}
-      {!vacant && email && (
+      {!vacant && contactSlug && (
         <div class="flex flex-wrap items-center gap-2 mt-1">
           <a
-            href={`mailto:${email}`}
+            href={`/contact/?to=${contactSlug}`}
             class="inline-flex items-center gap-1 text-xs text-navy hover:text-red-primary transition-colors"
           >
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
             </svg>
-            <span class="truncate max-w-[200px] sm:max-w-xs">{email}</span>
+            Contact
           </a>
         </div>
       )}
@@ -59,4 +52,3 @@ const { precinct, name, email, note, vacant = false } = Astro.props;
     </div>
   </div>
 </div>
-

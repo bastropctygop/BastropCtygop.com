@@ -7,13 +7,19 @@
  * unless this Worker handles it.
  */
 import { onRequestGet, onRequestOptions } from "../functions/api/rss-proxy.js";
+import { handleContact } from "./contact.js";
 
 const PROXY_PATH = "/api/rss-proxy";
+const CONTACT_PATH = "/api/contact";
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, "") || "/";
+
+    if (path === CONTACT_PATH) {
+      return handleContact(request, env);
+    }
 
     if (path === PROXY_PATH) {
       return handleRssProxy(request, url);
