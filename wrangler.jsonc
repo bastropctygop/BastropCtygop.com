@@ -1,10 +1,25 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "bastropctygop-com",
-  // Assets-only Worker for the static Astro build.
   "compatibility_date": "2026-12-04",
+  "main": "./worker/index.js",
   "assets": {
-    "directory": "./dist"
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // /api/rss-proxy is not a file in dist. Run the Worker for API routes
+    // so the news page can load RSS headlines. Other paths stay static assets.
+    "run_worker_first": ["/api/*"]
+  },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.01
+    }
   },
   // Required so pull-request builds can run `wrangler preview`.
   // Production settings stay at the top level.

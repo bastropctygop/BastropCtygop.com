@@ -1,0 +1,82 @@
+/**
+ * Serves /api/rss-proxy on Workers deploys.
+ *
+ * The news page loads headlines in the browser through this route.
+ * functions/api/rss-proxy.js is a Cloudflare Pages Function, and an
+ * assets-only Worker does not run Pages Functions, so the route 404s
+ * unless this Worker handles it.
+ */
+import { onRequestGet, onRequestOptions } from "../functions/api/rss-proxy.js";
+
+const PROXY_PATH = "/api/rss-proxy";
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const path = url.pathname.replace(/\/+$/, "") || "/";
+
+    if (path === PROXY_PATH) {
+      return handleRssProxy(request, url);
+    }
+
+    if (path.startsWith("/api/")) {
+      return json({ error: "Not found" }, 404);
+    }
+
+    return env.ASSETS.fetch(request);
+  },
+};
+
+/**
+ * @param {Request} request
+ * @param {URL} url
+ */
+async function handleRssProxy(request, url) {
+  if (request.method === "OPTIONS") {
+    return onRequestOptions();
+  }
+
+  if (request.method !== "GET") {
+    return json({ error: "Method not allowed" }, 405, { Allow: "GET, OPTIONS" });
+  }
+
+  const response = await onRequestGet({ request });
+  if (response.status >= 400) {
+    console.error(
+      JSON.stringify({
+        message: "rss proxy request failed",
+        status: response.status,
+        host: feedHost(url.searchParams.get("url")),
+      }),
+    );
+  }
+  return response;
+}
+
+/**
+ * @param {string | null} feedUrl
+ */
+function feedHost(feedUrl) {
+  if (!feedUrl) return null;
+  try {
+    return new URL(feedUrl).hostname;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * @param {Record<string, string>} body
+ * @param {number} status
+ * @param {Record<string, string>} [extraHeaders]
+ */
+function json(body, status, extraHeaders = {}) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "Content-Type": "application/json",
+      "Access-Control-Allow-Origin": "*",
+      ...extraHeaders,
+    },
+  });
+}
