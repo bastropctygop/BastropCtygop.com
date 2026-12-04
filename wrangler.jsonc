@@ -1,0 +1,9 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "bastropctygop-com",
+  // Assets-only Worker for the static Astro build.
+  "compatibility_date": "2026-12-04",
+  "assets": {
+    "directory": "./dist"
+  }
+}
