@@ -58,51 +58,8 @@ const NAV = [
   ["/admin/coverage", "Coverage"],
   ["/admin/settings", "Settings"],
   ["/admin/users", "Users"],
+  ["/admin/about", "About"],
 ];
-
-/**
- * Extra header menu. Add an item here to show it in the ☰ menu on every
- * signed-in page. `href` is a link. `action` is a same-origin form post.
- * @type {{ href?: string, action?: string, label: string }[]}
- */
-const MENU = [
-  { href: "/admin/about", label: "About" },
-];
-
-const BASE_CSP =
-  "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
-
-const MENU_SCRIPT = `(function () {
-  var button = document.querySelector(".menu-button");
-  var panel = document.getElementById("staff-menu");
-  if (!button || !panel) return;
-  function open() {
-    return button.getAttribute("aria-expanded") === "true";
-  }
-  function setOpen(next) {
-    button.setAttribute("aria-expanded", next ? "true" : "false");
-    button.setAttribute("aria-label", next ? "Close menu" : "Open menu");
-    panel.hidden = !next;
-    if (next) {
-      var first = panel.querySelector("a, button");
-      if (first) first.focus();
-    }
-  }
-  button.addEventListener("click", function () {
-    setOpen(!open());
-  });
-  document.addEventListener("keydown", function (event) {
-    if (event.key === "Escape" && open()) {
-      setOpen(false);
-      button.focus();
-    }
-  });
-  document.addEventListener("click", function (event) {
-    if (!open()) return;
-    if (panel.contains(event.target) || button.contains(event.target)) return;
-    setOpen(false);
-  });
-})();`;
 
 /**
  * @param {unknown} value
@@ -263,7 +220,6 @@ export function empty(text) {
 export function layout(opts) {
   const notice = typeof opts.notice === "string" ? resolveNotice(opts.notice) : null;
   const path = opts.path || "";
-  const nonce = crypto.randomUUID().replace(/-/g, "");
   const nav = opts.publicPage
     ? ""
     : opts.session
@@ -271,17 +227,13 @@ export function layout(opts) {
           const on = path === href || path.startsWith(`${href}/`);
           return `<a href="${href}"${on ? ' aria-current="page"' : ""}>${label}</a>`;
         }).join("")}</nav>
-        ${staffMenu(path, opts.session.roleId)}
         <form method="post" action="/admin/logout" class="logout">${hidden("_action", "logout")}<button type="submit">Log out</button></form>`
       : `<a class="site-link" href="/">Back to the website</a>`;
-  const script = opts.session && !opts.publicPage
-    ? `<script nonce="${nonce}">${MENU_SCRIPT}</script>`
-    : "";
   const brand = opts.publicPage
     ? `<a class="brand" href="/"><small>Bastrop County Republican Party</small>Meeting RSVP</a>`
     : `<a class="brand" href="${opts.session ? "/admin/dashboard" : "/admin"}"><small>Bastrop County Republican Party</small>Staff area</a>`;
   const banner = notice ? `<p class="notice ${notice.tone}" role="status">${esc(notice.text)}</p>` : "";
-  const html = `<!DOCTYPE html>
+  return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -306,15 +258,8 @@ export function layout(opts) {
     nav { display: flex; flex-wrap: wrap; gap: 0.35rem; }
     nav a { color: #fff; text-decoration: none; font-size: 0.92rem; font-weight: 600; padding: 0.45rem 0.6rem; border-radius: 0.4rem; min-height: 44px; display: inline-flex; align-items: center; }
     nav a[aria-current="page"], nav a:hover { background: rgba(255,255,255,0.12); }
-    .logout button, .site-link, .menu-button { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,0.45); border-radius: 0.4rem; min-height: 44px; padding: 0.4rem 0.75rem; font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
-    .menu { position: relative; }
-    .menu-button { min-width: 44px; justify-content: center; font-size: 1.35rem; line-height: 1; padding: 0 0.75rem; }
-    .menu-panel { position: absolute; right: 0; top: calc(100% + 0.45rem); z-index: 30; min-width: 14rem; background: #fff; color: #1A1A1A; border: 1px solid #E5E5E5; border-radius: 0.65rem; box-shadow: 0 10px 20px rgba(0,0,0,0.14); padding: 0.35rem; }
-    .menu-panel a, .menu-panel button { width: 100%; justify-content: flex-start; background: transparent; color: #0D3B66; border: 0; border-radius: 0.4rem; text-decoration: none; font-weight: 700; }
-    .menu-panel a:hover, .menu-panel button:hover, .menu-panel a[aria-current="page"] { background: #F5F5F5; }
+    .logout button, .site-link { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,0.45); border-radius: 0.4rem; min-height: 44px; padding: 0.4rem 0.75rem; font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
     .guide h2 { scroll-margin-top: 1rem; }
-    .toc ol { margin: 0; padding-left: 1.2rem; }
-    .toc li { margin: 0.3rem 0; }
     .guide h3 { color: #0D3B66; font-size: 1.02rem; margin: 1rem 0 0.35rem; }
     .wrap { max-width: 1100px; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
     h1 { font-family: "Libre Baskerville", Georgia, serif; color: #0D3B66; font-size: 1.8rem; line-height: 1.25; margin: 0 0 0.75rem; }
@@ -358,6 +303,9 @@ export function layout(opts) {
     a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #F2B705; outline-offset: 2px; }
     @media (max-width: 700px) {
       h1 { font-size: 1.45rem; }
+      .top-inner { align-items: flex-start; }
+      nav { width: 100%; }
+      nav a { padding: 0.4rem 0.5rem; }
       .cal-day { min-height: 3.2rem; }
       table.stack thead { display: none; }
       table.stack tr { display: block; margin-bottom: 0.75rem; border: 1px solid #E5E5E5; border-radius: 0.75rem; }
@@ -380,41 +328,15 @@ export function layout(opts) {
     ${banner}
     ${opts.body}
   </main>
-  ${script}
 </body>
 </html>`;
-  return { html, nonce, hasScript: Boolean(script) };
-}
-
-/**
- * @param {string} path
- * @param {string} [roleId]
- */
-function staffMenu(path, roleId) {
-  const items = MENU.filter((item) => !item.admin || roleId === "admin").map((item) => {
-    if (item.action) {
-      return `<form method="post" action="${esc(item.action)}">${hidden("_action", "logout")}<button type="submit">${esc(item.label)}</button></form>`;
-    }
-    const href = item.href || "/admin/dashboard";
-    const on = path === href || path.startsWith(`${href}/`);
-    return `<a href="${esc(href)}" role="menuitem"${on ? ' aria-current="page"' : ""}>${esc(item.label)}</a>`;
-  }).join("");
-  return `<div class="menu">
-    <button type="button" class="menu-button" aria-expanded="false" aria-controls="staff-menu" aria-haspopup="menu" aria-label="Open menu">☰</button>
-    <div id="staff-menu" class="menu-panel" role="menu" hidden>${items}</div>
-  </div>`;
 }
 
 /**
  * @param {{ title: string, session: { name: string } | null, path?: string, body: string, notice?: string | null, status?: number, headers?: Record<string, string> }} opts
  */
 export function page(opts) {
-  const rendered = layout(opts);
-  const headers = { ...(opts.headers || {}) };
-  if (rendered.hasScript) {
-    headers["Content-Security-Policy"] = `${BASE_CSP}; script-src 'nonce-${rendered.nonce}'`;
-  }
-  return htmlResponse(rendered.html, opts.status || 200, headers);
+  return htmlResponse(layout(opts), opts.status || 200, opts.headers || {});
 }
 
 /**

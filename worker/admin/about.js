@@ -26,10 +26,9 @@ const SECTIONS = [
   },
   {
     id: "menu",
-    title: "The menu and the pages",
+    title: "The header and the pages",
     html: `
-      <p>The blue header has a link for each main page: Dashboard, Calendar, Office, People, Hours, Coverage, Settings, and Users. Those links are on every signed-in page. <strong>Log out</strong> stays in that header.</p>
-      <p>The <strong>☰</strong> button opens a short menu. Right now it holds only <strong>About</strong> (this page). Press Escape, or click outside the menu, to close it. New menu items can be added in one list later.</p>
+      <p>The blue header has a link for each main page: Dashboard, Calendar, Office, People, Hours, Coverage, Settings, Users, and About. Those links are on every signed-in page, and the page you are on is highlighted. <strong>Log out</strong> stays in that header. On a phone the links wrap onto extra lines so they stay tappable.</p>
       <h3>Dashboard</h3>
       <p>The home page after you sign in. It shows your name and four lists for the period from today through the end of the month that is two months ahead (this month and the next two):</p>
       <ul>
