@@ -71,7 +71,15 @@ function stamp(actor) {
 }
 
 export function listPeople(db) {
-  return all(db, "SELECT * FROM people ORDER BY struck ASC, name COLLATE NOCASE ASC");
+  return all(
+    db,
+    `SELECT p.*, s.id AS signup_id, s.status AS signup_status, s.struck AS signup_struck
+     FROM people p
+     LEFT JOIN volunteer_signups s ON s.person_id = p.id
+     ORDER BY p.struck ASC,
+       CASE WHEN s.status = 'new' AND IFNULL(s.struck, 0) = 0 THEN 0 ELSE 1 END,
+       p.name COLLATE NOCASE ASC`,
+  );
 }
 
 export function getPerson(db, id) {
@@ -1125,18 +1133,37 @@ export async function setUserActive(db, actor, id, active) {
  * @param {string} value
  */
 export async function setEmailsEnabled(db, actor, value) {
-  const before = await first(db, "SELECT key, value, updated_at, updated_by FROM settings WHERE key = 'emails_enabled'");
+  return setSetting(db, actor, "emails_enabled", value);
+}
+
+/**
+ * @param {D1Database} db
+ * @param {{ name: string, userId?: string | null }} actor
+ * @param {string} value
+ */
+export async function setIntakeEmailsEnabled(db, actor, value) {
+  return setSetting(db, actor, "intake_emails_enabled", value);
+}
+
+/**
+ * @param {D1Database} db
+ * @param {{ name: string, userId?: string | null }} actor
+ * @param {string} key
+ * @param {string} value
+ */
+async function setSetting(db, actor, key, value) {
+  const before = await first(db, "SELECT key, value, updated_at, updated_by FROM settings WHERE key = ?", [key]);
   if (before && before.value === value) return before;
   const now = new Date().toISOString();
-  const after = { key: "emails_enabled", value, updated_at: now, updated_by: actor.name };
+  const after = { key, value, updated_at: now, updated_by: actor.name };
   await db.batch([
     db.prepare(
-      `INSERT INTO settings (key, value, updated_at, updated_by) VALUES ('emails_enabled', ?, ?, ?)
+      `INSERT INTO settings (key, value, updated_at, updated_by) VALUES (?, ?, ?, ?)
        ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by`,
-    ).bind(value, now, actor.name),
+    ).bind(key, value, now, actor.name),
     revisionStatement(db, {
       entityType: "settings",
-      entityId: "emails_enabled",
+      entityId: key,
       action: before ? "update" : "create",
       actor,
       before,

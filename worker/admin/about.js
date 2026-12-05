@@ -28,7 +28,7 @@ const SECTIONS = [
     id: "menu",
     title: "The header and the pages",
     html: `
-      <p>The blue header has a link for each main page: Dashboard, Calendar, Office, People, Hours, Coverage, Settings, Users, and About. Those links are on every signed-in page, and the page you are on is highlighted. <strong>Log out</strong> stays in that header. On a phone the links wrap onto extra lines so they stay tappable.</p>
+      <p>The blue header has a link for each main page: Dashboard, Calendar, Event Requests, Office, People, Hours, Coverage, Settings, Users, and About. Those links are on every signed-in page, and the page you are on is highlighted. <strong>Event Requests</strong> shows a count when any request is still pending, such as Event Requests (2). <strong>Log out</strong> stays in that header. On a phone the links wrap onto extra lines so they stay tappable.</p>
       <h3>Dashboard</h3>
       <p>The home page after you sign in. It shows your name and four lists for the period from today through the end of the month that is two months ahead (this month and the next two):</p>
       <ul>
@@ -36,6 +36,8 @@ const SECTIONS = [
         <li><strong>Open volunteer spots</strong> that still need people, with a link to Coverage.</li>
         <li><strong>Meetings</strong> in that same stretch of time.</li>
         <li><strong>Recent changes</strong>, the latest edits, with a link to each record’s history.</li>
+        <li><strong>Event requests</strong> that are still pending, with a link to Event Requests.</li>
+        <li><strong>New volunteer sign-ups</strong> from the public volunteer form, until someone marks them contacted.</li>
       </ul>
       <p>From here you can add an event or add a person.</p>
       <h3>Calendar</h3>
@@ -53,7 +55,7 @@ const SECTIONS = [
       <h3>Coverage gaps</h3>
       <p>The Coverage page lists spots that are not full, from today through the end of the three-month window. They are grouped by owner. This shared login sees every owner. An event with no owner is grouped under “No owner.” The same gap is also shown at the top of that event. Removed events and removed spots are left off this list.</p>
       <h3>People</h3>
-      <p>The directory stores a name, email, phone, precinct, role, a trained flag, and notes. Roles are precinct chair, volunteer, officer, election worker, and other. Email is what reminders use, so add it when you have it. Search the list, or hide people who have been removed. Open a person to edit them and to see their shifts, spots, and meeting invitations in the next three months.</p>
+      <p>The directory stores a name, email, phone, precinct, role, a trained flag, and notes. Roles are precinct chair, volunteer, officer, election worker, and other. Email is what reminders use, so add it when you have it. Search the list, hide people who have been removed, or show only <strong>New sign-ups</strong>. A person who used the public volunteer form is a volunteer, with their interests, availability, and comments in the notes, and a <strong>New</strong> badge until you choose <strong>Mark contacted</strong>. Open a person to edit them and to see their shifts, spots, and meeting invitations in the next three months.</p>
       <h3>Meetings</h3>
       <p>A meeting is a calendar item with minutes and an invitation list. Check the people you want, then choose <strong>Invite selected</strong>. For each guest you can record Yes, No, Maybe, or No response. Each invitation has an <strong>RSVP link</strong> the guest can open without signing in. They can answer Yes, No, or Maybe, and they can change that answer with the same link. The link stops working if the invitation is removed.</p>
       <p><strong>Email RSVP links</strong> sends those links only when the email switch is on, and only to guests who have an email address. You can still copy a link and send it yourself when email is off. Save the minutes on the meeting page. They stay with that meeting.</p>
@@ -63,7 +65,7 @@ const SECTIONS = [
       <h3>History</h3>
       <p>There is no separate history page for the whole office. Each person, event, and hours row has a <strong>History</strong> link. It lists every saved version: who made it, when, and what changed, with the old value crossed out and the new value beside it. The dashboard also lists the latest changes.</p>
       <h3>Settings</h3>
-      <p>Settings is where the email switch lives, along with a dry run that previews mail without sending it. The <strong>Email log</strong> link on that page opens the list of messages that were actually sent.</p>
+      <p>Settings is where the email switches live, along with a dry run that previews mail without sending it. <strong>Send notification email</strong> covers reminders and RSVP mail. <strong>Email admins on new event requests / volunteer sign-ups</strong> is a separate switch and starts off. The <strong>Email log</strong> link on that page opens the list of messages that were actually sent.</p>
       <h3>Users</h3>
       <p>Admins open <strong>Users</strong> from the header. Add a display name, a username, the Admin role, whether the account is active, and a password of at least 4 characters. The password is not shown again. You can reset it, or deactivate the account so it cannot sign in, and reactivate it later. Accounts are not deleted. The shared office login stays on this list and is not given a stored password here. Each account has a History link. That history records the name, username, role, and whether a password was set or changed. It never includes the password itself.</p>`,
   },
@@ -90,7 +92,8 @@ const SECTIONS = [
         <li><strong>Office-duty nudge.</strong> On the first seven days of the month, each precinct chair who has an email address and is not yet signed up for an office shift that month gets one reminder for the month.</li>
         <li><strong>Thank-you.</strong> On the last day of the month, each person with more than zero hours that month, and an email address, gets a thank-you that lists those hours. If that note was not sent, the first or second day of the next month can still send it for the month that just ended. It is not sent twice.</li>
       </ul>
-      <p>To turn email on: open <strong>Settings</strong>, check <strong>Send notification email</strong>, and choose <strong>Save settings</strong>. Uncheck it and save again to turn email off.</p>
+      <p>To turn reminder email on: open <strong>Settings</strong>, check <strong>Send notification email</strong>, and choose <strong>Save settings</strong>. Uncheck it and save again to turn email off.</p>
+      <p>The second switch, <strong>Email admins on new event requests / volunteer sign-ups</strong>, is also off until a chair turns it on. When it is on, bastropctygop@gmail.com gets a message as soon as someone submits the public event form or the volunteer form. The morning job also includes a note listing event requests that are still pending and volunteer sign-ups that are still marked New. That note is not sent when the switch is off.</p>
       <p><strong>Run dry run</strong> on Settings shows what the morning job would send for the date you pick. You can use the last day of a month to preview thank-you notes. A dry run never sends mail, even when the switch is on.</p>
       <p>The <strong>Email log</strong>, linked from Settings, lists messages that were sent or that failed. If the log says none have been sent, nobody has been emailed yet.</p>
       <p>On a meeting, <strong>Email RSVP links</strong> is separate from the morning job. It also waits until the switch is on, and it only emails guests who have an address.</p>`,
@@ -147,6 +150,19 @@ const SECTIONS = [
         <li>Open the person, event, spot, signup, invitation, or hours row.</li>
         <li>Choose <strong>Remove</strong>. It stays visible, crossed out, with your name and the time.</li>
         <li>Choose <strong>Restore</strong> to bring it back. Open <strong>History</strong> to see both steps and the earlier edits.</li>
+      </ol>
+      <h3>Review an event request</h3>
+      <ol>
+        <li>Open <strong>Event Requests</strong>. Pending, approved, and declined requests are listed with the details the visitor typed.</li>
+        <li>Choose <strong>Add to the calendar</strong> to create the event from the title, date, time, venue, and description. The request stays, linked to that calendar event.</li>
+        <li>Or type an optional reason and choose <strong>Decline</strong>. The request stays on the page as declined.</li>
+        <li>Choose <strong>Remove</strong> to cross a request out. It can be restored. It is not deleted.</li>
+      </ol>
+      <h3>Mark a new volunteer as contacted</h3>
+      <ol>
+        <li>Open <strong>People</strong> and check <strong>New sign-ups only</strong>, or use the list on the dashboard.</li>
+        <li>Open the person. The page shows their interests, availability, and comments, with a <strong>New</strong> badge.</li>
+        <li>Choose <strong>Mark contacted</strong> after you have reached them. The badge comes off. The record stays.</li>
       </ol>
       <h3>Turn email on</h3>
       <ol>

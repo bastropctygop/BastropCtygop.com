@@ -3,7 +3,8 @@
  * A dry run never calls the mail relay.
  */
 import { ensureSchema } from "./schema.js";
-import { emailsEnabled, sendAdminEmail } from "./mail.js";
+import { PARTY_INBOX } from "../contact-directory.js";
+import { emailsEnabled, intakeEmailsEnabled, sendAdminEmail, sendIntakeEmail } from "./mail.js";
 import { signRsvpToken } from "./auth.js";
 import {
   addDays,
@@ -296,6 +297,45 @@ export async function planNotifications(db, env, context) {
 }
 
 /**
+ * One morning note listing event requests still pending and volunteer sign-ups still marked New.
+ * @param {D1Database} db
+ * @param {string} today
+ * @param {string} origin
+ */
+export async function planIntakeDigest(db, today, origin) {
+  const requests = await all(
+    db,
+    "SELECT id, title, event_date, submitter_name FROM event_requests WHERE status = 'pending' AND struck = 0 ORDER BY created_at ASC",
+  );
+  const signups = await all(
+    db,
+    "SELECT id, name, interests, person_id FROM volunteer_signups WHERE status = 'new' AND struck = 0 ORDER BY created_at ASC",
+  );
+  if (!requests.length && !signups.length) return null;
+  const requestLines = requests.map(
+    (row) => `- Event request: ${row.title} (${row.event_date}) from ${row.submitter_name}. ${origin}/admin/requests#${row.id}`,
+  );
+  const signupLines = signups.map(
+    (row) => `- Volunteer: ${row.name}${row.interests ? ` (${row.interests})` : ""}. ${origin}/admin/people/${row.person_id}`,
+  );
+  return {
+    kind: "intake_digest",
+    gate: "intake",
+    dedupeKey: `intake-digest:${today}`,
+    email: PARTY_INBOX,
+    personId: null,
+    subject: "[bastropctygop.com] Event requests and volunteer sign-ups still waiting",
+    body: [
+      "These public submissions are still waiting in the staff area.",
+      "",
+      ...(requestLines.length ? ["Event requests:", ...requestLines, ""] : []),
+      ...(signupLines.length ? ["Volunteer sign-ups:", ...signupLines, ""] : []),
+      "Pending requests are on Event Requests. New volunteers are on People.",
+    ].join("\n"),
+  };
+}
+
+/**
  * @param {{ APPS_SCRIPT_URL?: string, APPS_SCRIPT_TOKEN?: string, ADMIN_SESSION_SECRET?: string, PUBLIC_ORIGIN?: string, DB: D1Database }} env
  * @param {D1Database} db
  * @param {{ today: string, hour?: number, dryRun?: boolean, respectClock?: boolean, origin: string }} options
@@ -306,7 +346,10 @@ export async function runNotifications(env, db, options) {
     return { sent: 0, failed: 0, reason: "outside_send_hour", emailsEnabled: await emailsEnabled(db), planned: [] };
   }
   const enabled = await emailsEnabled(db);
+  const intakeOn = await intakeEmailsEnabled(db);
   const plannedAll = await planNotifications(db, env, { today: options.today, origin: options.origin });
+  const digest = await planIntakeDigest(db, options.today, options.origin);
+  if (digest) plannedAll.push(digest);
   /** @type {any[]} */
   const planned = [];
   for (const message of plannedAll) {
@@ -316,16 +359,18 @@ export async function runNotifications(env, db, options) {
       .first();
     if (!already) planned.push(message);
   }
-  if (options.dryRun || !enabled) {
-    const reason = options.dryRun ? "dry_run" : "emails_disabled";
-    console.log(JSON.stringify({ message: "admin notifications skipped", reason, planned: planned.length }));
-    return { sent: 0, failed: 0, reason, emailsEnabled: enabled, planned };
+  if (options.dryRun) {
+    console.log(JSON.stringify({ message: "admin notifications skipped", reason: "dry_run", planned: planned.length }));
+    return { sent: 0, failed: 0, reason: "dry_run", emailsEnabled: enabled, intakeEmailsEnabled: intakeOn, planned };
   }
 
   let sent = 0;
   let failed = 0;
   for (const message of planned) {
-    const result = await sendAdminEmail(env, db, {
+    const allowed = message.gate === "intake" ? intakeOn : enabled;
+    if (!allowed) continue;
+    const send = message.gate === "intake" ? sendIntakeEmail : sendAdminEmail;
+    const result = await send(env, db, {
       to: message.email,
       subject: message.subject,
       message: message.body,
@@ -352,7 +397,7 @@ export async function runNotifications(env, db, options) {
     else failed += 1;
   }
   console.log(JSON.stringify({ message: "admin notifications finished", sent, failed }));
-  return { sent, failed, reason: "sent", emailsEnabled: true, planned };
+  return { sent, failed, reason: "sent", emailsEnabled: enabled, intakeEmailsEnabled: intakeOn, planned };
 }
 
 /**

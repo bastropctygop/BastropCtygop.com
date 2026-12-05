@@ -1,4 +1,5 @@
 import { listEventsBetween, listSlotsBetween, recentRevisions } from "./data.js";
+import { countPendingEventRequests, listNewVolunteerSignups } from "./intake-data.js";
 import { empty, esc, kindLabel, page } from "./html.js";
 import { chicagoParts, formatDay, formatMonth, formatRange, formatStamp, quarterWindow } from "./time.js";
 
@@ -11,6 +12,10 @@ export async function dashboardPage(ctx) {
   const events = await listEventsBetween(ctx.db, window.listStart, window.endLocal);
   const slots = await listSlotsBetween(ctx.db, window.listStart, window.endLocal);
   const revisions = await recentRevisions(ctx.db);
+  const [pendingRequests, newSignups] = await Promise.all([
+    countPendingEventRequests(ctx.db),
+    listNewVolunteerSignups(ctx.db),
+  ]);
   const eventById = new Map(events.map((event) => [event.id, event]));
   const openSlots = slots.filter((slot) => {
     const event = eventById.get(slot.event_id);
@@ -31,6 +36,12 @@ export async function dashboardPage(ctx) {
   const meetingHtml = meetings.length
     ? `<ul>${meetings.map((event) => `<li><a href="/admin/events/${esc(event.id)}">${esc(event.title)}</a><br><span class="meta">${esc(formatRange(event.starts_at, event.ends_at))}</span></li>`).join("")}</ul>`
     : empty("No meetings in the next 3 months.");
+  const requestHtml = pendingRequests
+    ? `<p><a href="/admin/requests">${pendingRequests} pending</a></p>`
+    : empty("No event requests are waiting.");
+  const signupHtml = newSignups.length
+    ? `<ul>${newSignups.slice(0, 8).map((row) => `<li><a href="/admin/people/${esc(row.person_id)}">${esc(row.name)}</a> <span class="badge">New</span><br><span class="meta">${esc(row.interests || "No interests listed")} · ${esc(formatStamp(row.created_at))}</span></li>`).join("")}</ul>`
+    : empty("No new volunteer sign-ups.");
   const changeHtml = revisions.length
     ? `<ul>${revisions.map((row) => `<li><a href="/admin/history/${esc(row.entity_type)}/${esc(row.entity_id)}">${esc(actionLabel(row.action))}</a> ${esc(row.entity_type)} · ${esc(row.actor_name)} · <span class="meta">${esc(formatStamp(row.created_at))}</span></li>`).join("")}</ul>`
     : empty("No changes have been recorded yet.");
@@ -43,6 +54,8 @@ export async function dashboardPage(ctx) {
       <section class="card"><h2>Open volunteer spots</h2>${openHtml}<p><a href="/admin/coverage">Coverage gaps</a></p></section>
       <section class="card"><h2>Meetings</h2>${meetingHtml}</section>
       <section class="card"><h2>Recent changes</h2>${changeHtml}</section>
+      <section class="card"><h2>Event requests</h2>${requestHtml}</section>
+      <section class="card"><h2>New volunteer sign-ups</h2>${signupHtml}<p><a href="/admin/people?new=1">New sign-ups</a></p></section>
     </div>
     <p class="actions"><a class="button" href="/admin/events/new">Add event</a> <a class="button secondary" href="/admin/people/new">Add person</a></p>`;
   return page({ title: "Dashboard", session: ctx.session, path: ctx.path, notice: ctx.url.searchParams.get("notice"), body });

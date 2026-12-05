@@ -24,7 +24,9 @@ import { field, page, problem, submit } from "./html.js";
 import { formText, isUuid, jsonResponse, readForm, redirect } from "./http.js";
 import { verifyPassword } from "./passwords.js";
 import { findUserByUsername } from "./data.js";
+import { countPendingEventRequests } from "./intake-data.js";
 import { peopleCreate, peopleList, peopleOne } from "./people.js";
+import { requestAction, requestsPage } from "./requests.js";
 import { rsvpPage } from "./rsvp.js";
 import { ensureSchema } from "./schema.js";
 import { notificationsPage, settingsPage } from "./settings.js";
@@ -65,6 +67,7 @@ export async function handleAdminRequest(request, env) {
     }
     if (path !== "/admin" && !path.startsWith("/admin/")) return problem("Not found.", 404);
     if (!session) return redirect("/admin");
+    session.pendingRequests = await countPendingEventRequests(db);
     return dispatch({ request, env, url, db, path, session });
   } catch (error) {
     const code = error && /** @type {{ code?: string }} */ (error).code;
@@ -222,6 +225,7 @@ async function handleApi(ctx) {
  */
 async function dispatch(ctx) {
   const { path, request } = ctx;
+  let match;
   if (path === "/admin/about") {
     if (request.method !== "GET") return methodNotAllowed(path);
     return aboutPage(ctx);
@@ -234,6 +238,9 @@ async function dispatch(ctx) {
     if (request.method !== "GET") return methodNotAllowed(path);
     return calendarPage(ctx);
   }
+  if (path === "/admin/requests") return requestsPage(ctx);
+  match = path.match(new RegExp(`^/admin/requests/${UUID}$`, "i"));
+  if (match) return requestAction(ctx, match[1]);
   if (path === "/admin/office") return officePage(ctx);
   if (path === "/admin/coverage") {
     if (request.method !== "GET") return methodNotAllowed(path);
@@ -241,7 +248,7 @@ async function dispatch(ctx) {
   }
   if (path === "/admin/people/new") return peopleCreate(ctx);
   if (path === "/admin/people") return request.method === "POST" ? peopleCreate(ctx) : peopleList(ctx);
-  let match = path.match(new RegExp(`^/admin/people/${UUID}$`, "i"));
+  match = path.match(new RegExp(`^/admin/people/${UUID}$`, "i"));
   if (match && isUuid(match[1])) return peopleOne(ctx, match[1]);
   if (path === "/admin/events/new" || (path === "/admin/events" && request.method === "POST")) return eventCreate(ctx);
   if (path === "/admin/events") return redirect("/admin/calendar");

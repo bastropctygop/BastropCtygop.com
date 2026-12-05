@@ -2,8 +2,8 @@ import { getSignup, getSlot, listRevisions } from "./data.js";
 import { esc, kindLabel, notFound, page, responseLabel, roleLabel } from "./html.js";
 import { formatStamp } from "./time.js";
 
-const TYPES = new Set(["people", "events", "slots", "signups", "invites", "hours", "settings", "users"]);
-const SKIP = new Set(["updated_at", "created_at"]);
+const TYPES = new Set(["people", "events", "slots", "signups", "invites", "hours", "settings", "users", "event_requests", "volunteer_signups"]);
+const SKIP = new Set(["updated_at", "created_at", "ip_hash"]);
 const LABELS = {
   name: "Name",
   email: "Email",
@@ -40,6 +40,21 @@ const LABELS = {
   role_id: "Role",
   login_kind: "Login",
   password_status: "Password",
+  submitter_name: "Name",
+  submitter_email: "Email",
+  submitter_phone: "Phone",
+  organization: "Organization",
+  category: "Category",
+  event_date: "Date",
+  event_end_date: "End date",
+  event_time: "Time",
+  address: "Address",
+  registration_url: "Registration",
+  event_id: "Calendar event",
+  decline_reason: "Reason",
+  interests: "Interests",
+  comments: "Comments",
+  person_id: "Person",
 };
 
 /**
@@ -104,6 +119,11 @@ export async function historyPage(ctx, type, id) {
   else if (type === "hours") back = `/admin/hours/${id}`;
   else if (type === "settings") back = "/admin/settings";
   else if (type === "users") back = "/admin/users";
+  else if (type === "event_requests") back = `/admin/requests#${id}`;
+  else if (type === "volunteer_signups") {
+    const after = safeParse(revisions[0].after_json);
+    if (after.person_id) back = `/admin/people/${after.person_id}`;
+  }
   else if (type === "slots") {
     const slot = await getSlot(ctx.db, id);
     if (slot) back = `/admin/events/${slot.event_id}`;
