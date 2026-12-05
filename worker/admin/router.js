@@ -14,6 +14,7 @@ import {
   recordLoginFailure,
   sessionCookie,
 } from "./auth.js";
+import { aboutPage } from "./about.js";
 import { calendarPage, coveragePage, officePage } from "./calendar.js";
 import { dashboardPage } from "./dashboard.js";
 import { eventCreate, eventOne, inviteOne, signupOne, slotOne } from "./events.js";
@@ -185,6 +186,10 @@ async function handleApi(ctx) {
  */
 async function dispatch(ctx) {
   const { path, request } = ctx;
+  if (path === "/admin/about") {
+    if (request.method !== "GET") return methodNotAllowed(path);
+    return aboutPage(ctx);
+  }
   if (path === "/admin/dashboard") {
     if (request.method !== "GET") return methodNotAllowed(path);
     return dashboardPage(ctx);
