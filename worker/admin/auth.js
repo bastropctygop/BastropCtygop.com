@@ -92,7 +92,7 @@ export async function hashesEqual(left, right) {
  * @param {string} expected
  */
 export async function passwordsMatch(provided, expected) {
-  return hashesEqual(provided, expected);
+  return hashesEqual(String(provided ?? "").trim(), expected);
 }
 
 /**

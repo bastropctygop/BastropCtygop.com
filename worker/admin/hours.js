@@ -9,7 +9,7 @@ import {
   syncCompletedHours,
   updateHours,
 } from "./data.js";
-import { empty, esc, field, hidden, notFound, page, personOptions, submit } from "./html.js";
+import { empty, esc, field, hidden, notFound, page, personOptions, removeControl, removedNote, submit } from "./html.js";
 import { formBlock, formText, isUuid, readForm, redirect } from "./http.js";
 import { chicagoParts, formatMonth, formatStamp, isDay, isMonth, roundHours } from "./time.js";
 
@@ -105,7 +105,7 @@ async function renderHours(ctx, month, values, errors, status) {
   const next = shiftMonth(month, 1);
   const body = `
     <h1>Hours</h1>
-    <p class="meta">${esc(formatMonth(month))}. Completed shifts and spots can be filled in here, and any row can be edited. Struck rows stay visible and are left out of the totals.</p>
+    <p class="meta">${esc(formatMonth(month))}. Completed shifts and spots can be filled in here, and any row can be edited. Removed rows stay visible, crossed out, and are left out of the totals.</p>
     <p class="actions">
       <a class="button secondary" href="/admin/hours?month=${prev}">Previous</a>
       <a class="button secondary" href="/admin/hours?month=${next}">Next</a>
@@ -177,10 +177,11 @@ export async function hoursOne(ctx, id) {
 function renderHour(ctx, row, people, values, errors, status) {
   const strike = row.struck
     ? `<form method="post" action="/admin/hours/${esc(row.id)}">${hidden("_action", "restore")}${submit("Restore", "secondary")}</form>`
-    : `<form method="post" action="/admin/hours/${esc(row.id)}">${hidden("_action", "strike")}${submit("Mark struck through", "quiet")}</form>`;
+    : removeControl(`/admin/hours/${row.id}`);
   const body = `
     <h1 class="${row.struck ? "struck" : ""}">Hours for ${esc(row.person_name)}</h1>
     <p class="actions"><a href="/admin/hours?month=${esc(String(row.worked_on).slice(0, 7))}">Back to ${esc(formatMonth(String(row.worked_on).slice(0, 7)))}</a> <a href="/admin/history/hours/${esc(row.id)}">History</a> ${strike}</p>
+    ${row.struck ? removedNote(row.struck_by, row.struck_at ? formatStamp(row.struck_at) : "") : ""}
     <p class="meta">Last change ${esc(formatStamp(row.updated_at))}${row.auto ? " · filled in from a shift or spot" : ""}.</p>
     <form method="post" action="/admin/hours/${esc(row.id)}" class="card">
       ${hidden("_action", "save")}

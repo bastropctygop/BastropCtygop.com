@@ -52,5 +52,5 @@ export async function dashboardPage(ctx) {
  * @param {string} action
  */
 function actionLabel(action) {
-  return { create: "Created", update: "Updated", strike: "Struck through", restore: "Restored" }[action] || action;
+  return { create: "Created", update: "Updated", strike: "Removed", restore: "Restored" }[action] || action;
 }

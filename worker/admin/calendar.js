@@ -53,7 +53,7 @@ export async function calendarPage(ctx) {
     <a class="button ${view === "person" ? "" : "secondary"}" href="/admin/calendar?view=person">By person</a>
     <a class="button secondary" href="/admin/events/new">Add</a>
   </p>`;
-  let body = `<h1>Calendar</h1><p class="meta">The next 3 months, in Central time. Struck-through items stay on the calendar.</p>${tabs}`;
+  let body = `<h1>Calendar</h1><p class="meta">The next 3 months, in Central time. Removed items stay on the calendar, crossed out.</p>${tabs}`;
   if (view === "list") {
     const rows = events.filter((event) => String(event.starts_at) >= window.listStart);
     body += rows.length

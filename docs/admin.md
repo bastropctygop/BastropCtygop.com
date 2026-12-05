@@ -20,7 +20,7 @@ The D1 database is `bcrp-admin` (`f8bc8d63-6db4-46b0-ba7c-77b21c23a75c`), bound 
 
 The Worker creates the tables itself the first time someone opens `/admin`, `/rsvp`, or the morning job runs. The same SQL is in `migrations/0001_admin.sql`. You do not need to run a remote migration.
 
-Nothing is hard-deleted. Delete marks a row struck through, records who did it, and leaves it visible. Restore brings it back. Every create and update writes a revision with the before and after fields.
+Nothing is hard-deleted. Remove crosses a row out, records who did it and when, and leaves it visible. Restore brings it back. Every create and update writes a revision with the before and after fields.
 
 ## Email
 

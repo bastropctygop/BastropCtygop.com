@@ -12,9 +12,9 @@ const LABELS = {
   role: "Role",
   trained: "Trained",
   notes: "Notes",
-  struck: "Struck through",
-  struck_at: "Struck at",
-  struck_by: "Struck by",
+  struck: "Removed",
+  struck_at: "Removed on",
+  struck_by: "Removed by",
   created_by: "Created by",
   updated_by: "Updated by",
   kind: "Type",
@@ -111,7 +111,7 @@ export async function historyPage(ctx, type, id) {
     const after = safeParse(revisions[0].after_json);
     if (after.event_id) back = `/admin/events/${after.event_id}`;
   }
-  const actionName = { create: "Created", update: "Updated", strike: "Struck through", restore: "Restored" };
+  const actionName = { create: "Created", update: "Updated", strike: "Removed", restore: "Restored" };
   const items = revisions.map((row) => `<article class="card">
       <h2>${esc(actionName[row.action] || row.action)}</h2>
       <p class="meta">${esc(row.actor_name)} · ${esc(formatStamp(row.created_at))}</p>
