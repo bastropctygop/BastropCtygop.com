@@ -9,12 +9,14 @@ import {
   kindLabel,
   notFound,
   page,
+  removeControl,
+  removedNote,
   responseLabel,
   roleLabel,
   submit,
 } from "./html.js";
 import { formBlock, formChecked, formText, isUuid, readForm, redirect } from "./http.js";
-import { chicagoParts, formatRange, quarterWindow } from "./time.js";
+import { chicagoParts, formatRange, formatStamp, quarterWindow } from "./time.js";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -96,7 +98,7 @@ export async function peopleList(ctx) {
     <div class="actions" style="justify-content:space-between"><h1>People</h1><a class="button" href="/admin/people/new">Add person</a></div>
     <form method="get" action="/admin/people" class="card">
       ${field({ label: "Search", name: "q", value: ctx.url.searchParams.get("q") || "" })}
-      ${field({ label: "Hide struck-through people", name: "hide", type: "checkbox", checked: hide })}
+      ${field({ label: "Hide removed people", name: "hide", type: "checkbox", checked: hide })}
       ${submit("Search", "secondary")}
     </form>
     <div class="card">${rows}</div>`;
@@ -181,11 +183,11 @@ async function renderPerson(ctx, person, errors, status) {
     : empty("No meeting invitations in the next 3 months.");
   const strike = person.struck
     ? `<form method="post" action="/admin/people/${esc(person.id)}">${hidden("_action", "restore")}${submit("Restore", "secondary")}</form>`
-    : `<form method="post" action="/admin/people/${esc(person.id)}">${hidden("_action", "strike")}${submit("Mark struck through", "quiet")}</form>`;
+    : removeControl(`/admin/people/${person.id}`);
   const body = `
     <h1 class="${person.struck ? "struck" : ""}">${esc(person.name || "Person")}</h1>
     <p class="actions"><a href="/admin/history/people/${esc(person.id)}">History</a> ${strike}</p>
-    ${person.struck ? `<p class="notice">Struck through by ${esc(person.struck_by || "someone")}.</p>` : ""}
+    ${person.struck ? removedNote(person.struck_by, person.struck_at ? formatStamp(person.struck_at) : "") : ""}
     <div class="card">${personForm(person, errors, `/admin/people/${esc(person.id)}`)}</div>
     <div class="grid">
       <section class="card"><h2>Next 3 months</h2>${assignments}</section>

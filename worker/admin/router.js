@@ -122,7 +122,7 @@ async function handleLogin(request, env, url, db) {
     return loginPage(new URL("/admin?notice=unavailable", url));
   }
   const form = await readForm(request);
-  const password = typeof form.get("password") === "string" ? String(form.get("password")).slice(0, 1000) : "";
+  const password = typeof form.get("password") === "string" ? String(form.get("password")).trim().slice(0, 1000) : "";
   const name = formText(form, "name", 80) || "Admin";
   if (!(await passwordsMatch(password, String(env.ADMIN_PASSWORD)))) {
     await recordLoginFailure(db, ip);

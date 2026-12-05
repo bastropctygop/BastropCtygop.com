@@ -39,11 +39,13 @@ import {
   notFound,
   page,
   personOptions,
+  removeControl,
+  removedNote,
   responseLabel,
   submit,
 } from "./html.js";
 import { formBlock, formList, formText, isUuid, readForm, redirect } from "./http.js";
-import { formatRange, isLocalDateTime } from "./time.js";
+import { formatRange, formatStamp, isLocalDateTime } from "./time.js";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -436,17 +438,16 @@ async function renderEvent(ctx, event, errors, status, extra = {}) {
     : `<p class="ok">All volunteer spots are filled.</p>`;
   const strike = event.struck
     ? `<form method="post" action="/admin/events/${esc(event.id)}">${hidden("_action", "restore")}${submit("Restore", "secondary")}</form>`
-    : `<form method="post" action="/admin/events/${esc(event.id)}">${hidden("_action", "strike")}${submit("Mark struck through", "quiet")}</form>`;
+    : removeControl(`/admin/events/${event.id}`);
   const slotBlocks = slots.map((slot) => {
     const names = (signupsBySlot.get(slot.id) || []).map((signup) => `<li class="${signup.struck ? "struck" : ""}">
       ${esc(signup.person_name)} · ${esc(signup.status === "completed" ? "Complete" : "Signed up")}
       <form method="post" action="/admin/signups/${esc(signup.id)}" class="actions">
         ${hidden("_action", "complete")}${submit("Mark complete", "secondary")}
       </form>
-      <form method="post" action="/admin/signups/${esc(signup.id)}">
-        ${hidden("_action", signup.struck ? "restore" : "strike")}
-        ${submit(signup.struck ? "Restore signup" : "Strike signup", "quiet")}
-      </form>
+      ${signup.struck
+        ? `<form method="post" action="/admin/signups/${esc(signup.id)}">${hidden("_action", "restore")}${submit("Restore signup", "quiet")}</form>`
+        : removeControl(`/admin/signups/${signup.id}`)}
     </li>`).join("");
     return `<div class="card ${slot.struck ? "struck" : ""}">
       <h2>${esc(slot.role)}</h2>
@@ -458,7 +459,9 @@ async function renderEvent(ctx, event, errors, status, extra = {}) {
         <input name="default_hours" type="number" min="0.25" max="24" step="0.25" value="${esc(slot.default_hours ?? "")}" aria-label="Default hours" placeholder="Hours">
         ${submit("Update spot", "secondary")}
       </form>
-      <form method="post" action="/admin/slots/${esc(slot.id)}">${hidden("_action", slot.struck ? "restore" : "strike")}${submit(slot.struck ? "Restore spot" : "Strike spot", "quiet")}</form>
+      ${slot.struck
+        ? `<form method="post" action="/admin/slots/${esc(slot.id)}">${hidden("_action", "restore")}${submit("Restore spot", "quiet")}</form>`
+        : removeControl(`/admin/slots/${slot.id}`)}
       ${names ? `<ul>${names}</ul>` : empty("Nobody is signed up.")}
       <form method="post" action="/admin/events/${esc(event.id)}">
         ${hidden("_action", "signup")}
@@ -487,10 +490,9 @@ async function renderEvent(ctx, event, errors, status, extra = {}) {
           ${field({ label: "Response", name: "response", value: invite.response, options: RSVP_RESPONSES.map(([value, label]) => ({ value, label })) })}
           ${submit("Save response", "secondary")}
         </form>
-        <form method="post" action="/admin/invites/${esc(invite.id)}">
-          ${hidden("_action", invite.struck ? "restore" : "strike")}
-          ${submit(invite.struck ? "Restore invitation" : "Strike invitation", "quiet")}
-        </form>
+        ${invite.struck
+          ? `<form method="post" action="/admin/invites/${esc(invite.id)}">${hidden("_action", "restore")}${submit("Restore invitation", "quiet")}</form>`
+          : removeControl(`/admin/invites/${invite.id}`)}
       </li>`;
     }));
     const choices = people.filter((person) => !person.struck).map((person) => `<label class="check"><input type="checkbox" name="person_id" value="${esc(person.id)}"> ${esc(person.name)}</label>`).join("");
@@ -521,7 +523,7 @@ async function renderEvent(ctx, event, errors, status, extra = {}) {
     <p class="meta">${esc(kindLabel(event.kind))} · ${esc(formatRange(event.starts_at, event.ends_at))}</p>
     <h1 class="${event.struck ? "struck" : ""}">${esc(event.title)}</h1>
     <p class="actions"><a href="/admin/history/events/${esc(event.id)}">History</a> <a href="/admin/coverage">Coverage</a> ${strike}</p>
-    ${event.struck ? `<p class="notice">Struck through by ${esc(event.struck_by || "someone")}.</p>` : ""}
+    ${event.struck ? removedNote(event.struck_by, event.struck_at ? formatStamp(event.struck_at) : "") : ""}
     <div class="card">${coverage}${eventFields(event, errors, people, `/admin/events/${event.id}`, false)}</div>
     <h2>Volunteer spots</h2>
     ${extra.slotError ? `<p class="error">${esc(extra.slotError)}</p>` : ""}

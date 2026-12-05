@@ -26,7 +26,7 @@ export const RSVP_RESPONSES = [
 
 const NOTICES = {
   saved: "Saved.",
-  struck: "Marked with strikethrough. It stays in the history and can be restored.",
+  struck: "Removed. It will stay visible, crossed out, and can be restored.",
   restored: "Restored.",
   signed_up: "Signed up.",
   already: "That person is already signed up.",
@@ -112,7 +112,7 @@ export function personOptions(people, selected, blankLabel) {
     if (person.struck && person.id !== selected) continue;
     options.push({
       value: person.id,
-      label: person.struck ? `${person.name} (struck through)` : person.name,
+      label: person.struck ? `${person.name} (removed)` : person.name,
     });
   }
   return options;
@@ -183,6 +183,26 @@ export function hidden(name, value) {
  */
 export function submit(label, className = "") {
   return `<button type="submit" class="${esc(className)}">${esc(label)}</button>`;
+}
+
+/** Shown beside every Remove button. The row is kept. */
+export const REMOVE_HELP = "Remove this item? It will stay visible, crossed out, and can be restored.";
+
+/**
+ * @param {string} action
+ */
+export function removeControl(action) {
+  return `<form method="post" action="${esc(action)}">${hidden("_action", "strike")}<p class="help">${esc(REMOVE_HELP)}</p>${submit("Remove", "quiet")}</form>`;
+}
+
+/**
+ * @param {unknown} name
+ * @param {string} [when]
+ */
+export function removedNote(name, when) {
+  const who = esc(name || "someone");
+  const dated = when ? ` on ${esc(when)}` : "";
+  return `<p class="notice">Removed by ${who}${dated}.</p>`;
 }
 
 /**
