@@ -41,12 +41,12 @@ export async function handleAdminRequest(request, env) {
     if (!env.DB) return problem("The staff database is not connected.", 500);
     await ensureSchema(env.DB);
     const db = env.DB;
-    if (path === "/rsvp") return rsvpPage({ request, env, url, db });
     if (!["GET", "POST"].includes(request.method)) return methodNotAllowed(path);
     if (request.method === "POST" && !originAllowed(request, url)) {
       if (path.startsWith("/api/")) return jsonResponse({ ok: false, error: "Forbidden." }, 403);
       return problem("That request was blocked.", 403);
     }
+    if (path === "/rsvp") return rsvpPage({ request, env, url, db });
     if (path === "/admin/login" && request.method === "POST") return handleLogin(request, env, url, db);
     if (path === "/admin/logout" && request.method === "POST") return handleLogout(url);
     const session = await readSession(request, env, db);

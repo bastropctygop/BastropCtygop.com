@@ -38,12 +38,21 @@ export function cookieSecure(url) {
 }
 
 /**
+ * Same-origin form posts are allowed. Browsers send `Origin: null` for a
+ * same-origin POST when the page asked not to leak a referrer, so that value
+ * is not treated as a foreign site. Cross-site requests are still rejected.
  * @param {Request} request
  * @param {URL} url
  */
 export function originAllowed(request, url) {
+  const site = (request.headers.get("Sec-Fetch-Site") || "").trim().toLowerCase();
+  if (site === "cross-site") return false;
+
   const origin = request.headers.get("Origin");
-  if (origin) return origin === url.origin;
+  const opaque = origin == null || origin.trim() === "" || origin.trim().toLowerCase() === "null";
+  if (!opaque) return origin === url.origin;
+  if (site === "same-origin") return true;
+
   const referer = request.headers.get("Referer");
   if (!referer) return false;
   try {

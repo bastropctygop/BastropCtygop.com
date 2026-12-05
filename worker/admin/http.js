@@ -99,7 +99,7 @@ export function htmlResponse(body, status = 200, extra = {}) {
     "Content-Type": "text/html; charset=utf-8",
     "Cache-Control": "private, no-store",
     "X-Robots-Tag": "noindex, nofollow",
-    "Referrer-Policy": "no-referrer",
+    "Referrer-Policy": "same-origin",
     "X-Frame-Options": "DENY",
     "X-Content-Type-Options": "nosniff",
     "Content-Security-Policy":
@@ -134,7 +134,7 @@ export function redirect(location, extra = {}) {
     Location: location,
     "Cache-Control": "private, no-store",
     "X-Robots-Tag": "noindex, nofollow",
-    "Referrer-Policy": "no-referrer",
+    "Referrer-Policy": "same-origin",
   });
   for (const [key, value] of Object.entries(extra)) headers.set(key, value);
   return new Response(null, { status: 303, headers });
