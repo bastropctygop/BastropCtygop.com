@@ -3,17 +3,19 @@ import PageLayout from '../../layouts/PageLayout.astro';
 import EventCard from '../../components/ui/EventCard.astro';
 import EventArchiveList from '../../components/events/EventArchiveList.astro';
 import { getCollection } from 'astro:content';
-import { byDateAsc, eventStart, eventsInYear, isUpcoming, startOfToday } from '../../lib/events';
+import { byDateAsc, byDateDesc, eventStart, eventsInYear, isUpcoming, startOfToday } from '../../lib/events';
 
 const sortedEvents = (await getCollection('events')).sort(byDateAsc);
 const today = startOfToday();
 const upcomingEvents = sortedEvents.filter((event) => isUpcoming(event, today));
 const events2026 = eventsInYear(sortedEvents, 2026);
 const events2025 = eventsInYear(sortedEvents, 2025);
-const pastEvents = sortedEvents.filter((event) => {
-  const year = eventStart(event).getUTCFullYear();
-  return !isUpcoming(event, today) && year !== 2025 && year !== 2026;
-});
+const pastEvents = sortedEvents
+  .filter((event) => {
+    const year = eventStart(event).getUTCFullYear();
+    return !isUpcoming(event, today) && year !== 2025 && year !== 2026;
+  })
+  .sort(byDateDesc);
 ---
 
 <PageLayout
@@ -70,7 +72,7 @@ const pastEvents = sortedEvents.filter((event) => {
             2026 Events
           </h2>
           <p class="text-text-secondary mb-6">
-            A record of the meetings, parades, fundraisers, and other gatherings the party held in 2026, listed in date order.
+            A record of the meetings, parades, fundraisers, and other gatherings the party held in 2026, with the most recent first.
             The same list is on the <a href="/events/2026/" class="text-navy font-semibold hover:text-red-primary underline">2026 events page</a>.
           </p>
           <EventArchiveList events={events2026} headingLevel="h3" />
@@ -85,7 +87,7 @@ const pastEvents = sortedEvents.filter((event) => {
             2025 Events
           </h2>
           <p class="text-text-secondary mb-6">
-            A record of the meetings, fundraisers, and community gatherings the party held in 2025, listed in date order.
+            A record of the meetings, fundraisers, and community gatherings the party held in 2025, with the most recent first.
             The same list is on the <a href="/events/2025/" class="text-navy font-semibold hover:text-red-primary underline">2025 events page</a>.
           </p>
           <EventArchiveList events={events2025} headingLevel="h3" />

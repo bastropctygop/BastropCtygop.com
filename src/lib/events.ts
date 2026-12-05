@@ -24,8 +24,14 @@ export function byDateAsc(a: EventEntry, b: EventEntry): number {
   return a.data.time.localeCompare(b.data.time);
 }
 
+/** Newest date first. Same-day events keep the later time first. */
+export function byDateDesc(a: EventEntry, b: EventEntry): number {
+  return byDateAsc(b, a);
+}
+
+/** Year archives on /events, /events/2025, and /events/2026, newest first. */
 export function eventsInYear(events: EventEntry[], year: number): EventEntry[] {
   return events
     .filter((event) => eventStart(event).getUTCFullYear() === year)
-    .sort(byDateAsc);
+    .sort(byDateDesc);
 }
