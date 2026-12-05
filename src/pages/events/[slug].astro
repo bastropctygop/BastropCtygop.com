@@ -5,7 +5,7 @@ import { getCollection, render } from 'astro:content';
 export async function getStaticPaths() {
   const events = await getCollection('events');
   return events
-    .filter((event) => event.id !== 'golf-classic')
+    .filter((event) => event.id !== 'golf-classic' && !event.data.listing_only)
     .map((event) => ({
       params: { slug: event.id },
       props: { event },

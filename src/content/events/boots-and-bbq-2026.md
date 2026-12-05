@@ -6,6 +6,7 @@ location: "Bastrop Convention & Exhibition Center"
 address: "1408 Chestnut Street, Bastrop, TX 78602"
 category: "Fundraiser"
 description: "The Bastrop County Republican Party held its 9th Annual Boots & BBQ Fundraiser on Saturday, September 19, 2026, with BBQ by Billy's BBQ, auctions, and a keynote speaker. Thank you to our guests and sponsors."
+facebook_url: "https://www.facebook.com/events/1981423042739190/"
 featured_image: "/Assets/boots-bbq-2026-flyer.jpg"
 ---
 
