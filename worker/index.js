@@ -7,6 +7,8 @@
  * unless this Worker handles it.
  */
 import { onRequestGet, onRequestOptions } from "../functions/api/rss-proxy.js";
+import { handleAdminRequest } from "./admin/router.js";
+import { handleScheduled } from "./admin/notify.js";
 import { handleContact } from "./contact.js";
 
 const PROXY_PATH = "/api/rss-proxy";
@@ -25,13 +27,39 @@ export default {
       return handleRssProxy(request, url);
     }
 
+    if (isStaffPath(path)) {
+      return handleAdminRequest(request, env);
+    }
+
     if (path.startsWith("/api/")) {
       return json({ error: "Not found" }, 404);
     }
 
     return env.ASSETS.fetch(request);
   },
+
+  /**
+   * Daily around 8:00 AM Central. Sends nothing unless the staff email switch is on.
+   * @param {{ scheduledTime?: number, cron?: string }} controller
+   * @param {Record<string, unknown>} env
+   */
+  async scheduled(controller, env) {
+    return handleScheduled(controller, env);
+  },
 };
+
+/**
+ * @param {string} path
+ */
+function isStaffPath(path) {
+  return (
+    path === "/admin" ||
+    path.startsWith("/admin/") ||
+    path === "/rsvp" ||
+    path === "/api/admin" ||
+    path.startsWith("/api/admin/")
+  );
+}
 
 /**
  * @param {Request} request

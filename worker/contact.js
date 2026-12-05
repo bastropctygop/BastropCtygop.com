@@ -33,6 +33,19 @@ export function contactIsConfigured(env) {
 }
 
 /**
+ * Mail relay only. Admin notifications do not use Turnstile.
+ * @param {unknown} env
+ */
+export function appsScriptIsConfigured(env) {
+  const record = /** @type {Record<string, unknown>} */ (env ?? {});
+  return (
+    nonEmpty(record.APPS_SCRIPT_URL) &&
+    nonEmpty(record.APPS_SCRIPT_TOKEN) &&
+    appsScriptUrlAllowed(String(record.APPS_SCRIPT_URL))
+  );
+}
+
+/**
  * @param {Request} request
  * @param {Record<string, string | undefined>} env
  */

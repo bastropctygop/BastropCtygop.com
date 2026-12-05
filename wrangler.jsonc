@@ -6,10 +6,34 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    // /api/rss-proxy and /api/contact are not files in dist. Run the Worker
-    // for API routes. Other paths stay static assets.
-    "run_worker_first": ["/api/*"]
+    // API routes, the staff area, and RSVP links are not files in dist.
+    // Other paths stay static assets.
+    "run_worker_first": ["/api/*", "/admin", "/admin/*", "/rsvp", "/rsvp/*"]
   },
+  // Local `wrangler dev` uses a local D1 file. Production uses database_id.
+  // The Worker creates tables itself; do not require a remote migration.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "bcrp-admin",
+      "database_id": "f8bc8d63-6db4-46b0-ba7c-77b21c23a75c",
+      "migrations_dir": "migrations",
+      "remote": false
+    }
+  ],
+  // 13:00 UTC is 8:00 AM Central during daylight time.
+  // 14:00 UTC is 8:00 AM Central during standard time.
+  // The Worker sends only when the Chicago hour is 8, so one of these runs each day.
+  "triggers": {
+    "crons": ["0 13 * * *", "0 14 * * *"]
+  },
+  "rules": [
+    {
+      "type": "Text",
+      "globs": ["**/*.sql"],
+      "fallthrough": true
+    }
+  ],
   "observability": {
     "enabled": true,
     "logs": {
@@ -26,7 +50,8 @@
   // TURNSTILE_SECRET_KEY, APPS_SCRIPT_URL, APPS_SCRIPT_TOKEN.
   // Recipient addresses live in worker/contact-directory.js, not in vars.
   "vars": {
-    "BCC_PARTY": "true"
+    "BCC_PARTY": "true",
+    "PUBLIC_ORIGIN": "https://bastropctygop.com"
   },
   // Required so pull-request builds can run `wrangler preview`.
   // Production settings stay at the top level.
