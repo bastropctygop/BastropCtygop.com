@@ -1,0 +1,312 @@
+---
+import PageLayout from "../layouts/PageLayout.astro";
+import { contactsIn, optionLabel } from "../lib/contacts";
+import { turnstileAction, turnstileSiteKey } from "../config/site";
+
+const groups = [
+  { id: "party", label: "General" },
+  { id: "leadership", label: "Leadership team" },
+  { id: "precinct", label: "Precinct chairs" },
+  { id: "other", label: "Other" },
+];
+
+const grouped = groups
+  .map((group) => ({ ...group, people: contactsIn(group.id) }))
+  .filter((group) => group.people.length > 0);
+---
+
+<PageLayout
+  title="Contact"
+  description="Send a message to the Bastrop County Republican Party, a precinct chair, or a member of the leadership team."
+>
+  <section class="py-10 lg:py-16">
+    <div class="container max-w-3xl">
+      <h1 class="text-3xl lg:text-4xl font-extrabold text-text-primary mb-4">Contact</h1>
+      <p class="text-lg text-text-secondary mb-8">
+        Choose who should receive your message. We will forward it and set the reply address to the email you enter.
+      </p>
+      <noscript>
+        <p class="rounded-xl border border-gold/40 bg-[#fff9ed] p-5 text-sm text-text-secondary mb-6">
+          The contact form needs JavaScript. Please call the office at
+          <a href="tel:5124091415" class="font-semibold text-navy hover:underline">512.409.1415</a>.
+        </p>
+      </noscript>
+
+      <p id="contact-loading" class="text-sm text-text-secondary mb-6" role="status">Loading the contact form…</p>
+
+      <div
+        id="contact-unavailable"
+        class="hidden rounded-xl border border-gold/40 bg-[#fff9ed] p-5 text-text-primary"
+        role="status"
+      >
+        <p class="font-bold text-navy mb-1">Contact form temporarily unavailable</p>
+        <p id="contact-unavailable-text" class="text-sm text-text-secondary">
+          The contact form is temporarily unavailable. Please call the office at
+          <a href="tel:5124091415" class="font-semibold text-navy hover:underline">512.409.1415</a>.
+        </p>
+      </div>
+
+      <form id="contact-form" class="hidden bg-white rounded-xl border border-gray-medium p-6 md:p-8 space-y-5" novalidate>
+        <div id="contact-success" class="hidden rounded-lg bg-navy/5 border border-navy/10 p-4" role="status" tabindex="-1">
+          <p class="font-bold text-navy">Message sent</p>
+          <p class="text-sm text-text-secondary mt-1">Thank you. The person you chose should receive your message shortly.</p>
+        </div>
+
+        <div id="contact-error" class="hidden rounded-lg bg-red-primary/10 border border-red-primary/20 p-4" role="alert">
+          <p id="contact-error-text" class="text-sm font-semibold text-red-dark"></p>
+        </div>
+
+        <div class="hidden" aria-hidden="true">
+          <label for="company_url">Company website</label>
+          <input
+            type="text"
+            id="company_url"
+            name="company_url"
+            tabindex="-1"
+            autocomplete="off"
+            value=""
+          />
+        </div>
+
+        <div>
+          <label for="to" class="block text-sm font-semibold text-text-primary mb-2">
+            Send to <span class="text-red-primary">*</span>
+          </label>
+          <select
+            id="to"
+            name="to"
+            required
+            class="w-full px-4 py-3 rounded-lg border border-gray-medium focus:outline-none focus:ring-2 focus:ring-navy focus:border-transparent bg-white text-sm"
+          >
+            <option value="">Choose a person</option>
+            {grouped.map((group) => (
+              <optgroup label={group.label}>
+                {group.people.map((person) => (
+                  <option value={person.slug}>{optionLabel(person, group.id)}</option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+          <p id="to-error" class="hidden mt-1 text-sm text-red-primary"></p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div>
+            <label for="name" class="block text-sm font-semibold text-text-primary mb-2">
+              Your name <span class="text-red-primary">*</span>
+            </label>
+            <input
+              type="text"
+              id="name"
+              name="name"
+              required
+              maxlength="100"
+              autocomplete="name"
+              class="w-full px-4 py-3 rounded-lg border border-gray-medium focus:outline-none focus:ring-2 focus:ring-navy focus:border-transparent bg-gray-light text-sm"
+            />
+            <p id="name-error" class="hidden mt-1 text-sm text-red-primary"></p>
+          </div>
+          <div>
+            <label for="email" class="block text-sm font-semibold text-text-primary mb-2">
+              Your email <span class="text-red-primary">*</span>
+            </label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              required
+              maxlength="254"
+              autocomplete="email"
+              class="w-full px-4 py-3 rounded-lg border border-gray-medium focus:outline-none focus:ring-2 focus:ring-navy focus:border-transparent bg-gray-light text-sm"
+            />
+            <p id="email-error" class="hidden mt-1 text-sm text-red-primary"></p>
+          </div>
+        </div>
+
+        <div>
+          <label for="subject" class="block text-sm font-semibold text-text-primary mb-2">
+            Subject <span class="text-red-primary">*</span>
+          </label>
+          <input
+            type="text"
+            id="subject"
+            name="subject"
+            required
+            maxlength="150"
+            class="w-full px-4 py-3 rounded-lg border border-gray-medium focus:outline-none focus:ring-2 focus:ring-navy focus:border-transparent bg-gray-light text-sm"
+          />
+          <p id="subject-error" class="hidden mt-1 text-sm text-red-primary"></p>
+        </div>
+
+        <div>
+          <label for="message" class="block text-sm font-semibold text-text-primary mb-2">
+            Message <span class="text-red-primary">*</span>
+          </label>
+          <textarea
+            id="message"
+            name="message"
+            required
+            maxlength="5000"
+            rows="7"
+            class="w-full px-4 py-3 rounded-lg border border-gray-medium focus:outline-none focus:ring-2 focus:ring-navy focus:border-transparent bg-gray-light text-sm"
+          ></textarea>
+          <p id="message-error" class="hidden mt-1 text-sm text-red-primary"></p>
+        </div>
+
+        <div>
+          <div id="contact-turnstile" data-sitekey={turnstileSiteKey}></div>
+          <p id="turnstile-error" class="hidden mt-1 text-sm text-red-primary"></p>
+        </div>
+
+        <button
+          type="submit"
+          id="contact-submit"
+          class="inline-flex items-center justify-center bg-red-primary hover:bg-red-dark text-white font-bold text-sm px-6 py-3 rounded-lg transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+        >
+          Send message
+        </button>
+      </form>
+    </div>
+  </section>
+</PageLayout>
+
+<script define:vars={{ turnstileSiteKey, turnstileAction }}>
+  const form = document.getElementById("contact-form");
+  const loading = document.getElementById("contact-loading");
+  const unavailable = document.getElementById("contact-unavailable");
+  const unavailableText = document.getElementById("contact-unavailable-text");
+  const successBox = document.getElementById("contact-success");
+  const errorBox = document.getElementById("contact-error");
+  const errorText = document.getElementById("contact-error-text");
+  const submitButton = document.getElementById("contact-submit");
+  const toField = document.getElementById("to");
+  const turnstileContainer = document.getElementById("contact-turnstile");
+
+  const fieldIds = ["to", "name", "email", "subject", "message", "turnstile"];
+  let widgetId;
+  let formReady = false;
+  let scriptReady = false;
+
+  function turnstileApi() {
+    return window.turnstile;
+  }
+
+  function showFieldError(id, message) {
+    const slot = document.getElementById(`${id}-error`);
+    if (!slot) return;
+    if (message) {
+      slot.textContent = message;
+      slot.classList.remove("hidden");
+    } else {
+      slot.textContent = "";
+      slot.classList.add("hidden");
+    }
+  }
+
+  function clearErrors() {
+    fieldIds.forEach((id) => showFieldError(id, ""));
+    errorBox.classList.add("hidden");
+    errorText.textContent = "";
+  }
+
+  function setUnavailable(message) {
+    loading.classList.add("hidden");
+    form.classList.add("hidden");
+    unavailable.classList.remove("hidden");
+    if (message) {
+      unavailableText.textContent = message;
+    }
+  }
+
+  function renderWidget() {
+    const turnstile = turnstileApi();
+    if (!formReady || !scriptReady || !turnstile || !turnstileContainer || widgetId !== undefined) return;
+    widgetId = turnstile.render(turnstileContainer, {
+      sitekey: turnstileSiteKey,
+      action: turnstileAction,
+    });
+  }
+
+  function resetWidget() {
+    const turnstile = turnstileApi();
+    if (widgetId !== undefined && turnstile) {
+      turnstile.reset(widgetId);
+    }
+  }
+
+  const requested = new URLSearchParams(window.location.search).get("to");
+  if (requested && [...toField.options].some((option) => option.value === requested)) {
+    toField.value = requested;
+  }
+
+  const script = document.createElement("script");
+  script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+  script.async = true;
+  script.addEventListener("load", () => {
+    scriptReady = true;
+    renderWidget();
+  }, { once: true });
+  document.head.appendChild(script);
+
+  async function loadStatus() {
+    try {
+      const response = await fetch("/api/contact", { headers: { Accept: "application/json" } });
+      const data = await response.json();
+      if (!data.available) {
+        setUnavailable(data.message);
+        return;
+      }
+      loading.classList.add("hidden");
+      form.classList.remove("hidden");
+      formReady = true;
+      renderWidget();
+    } catch {
+      setUnavailable("The contact form is temporarily unavailable. Please call the office at 512.409.1415.");
+    }
+  }
+
+  loadStatus();
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    clearErrors();
+    successBox.classList.add("hidden");
+    submitButton.disabled = true;
+    submitButton.textContent = "Sending…";
+
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        body: new FormData(form),
+      });
+      const data = await response.json().catch(() => ({}));
+
+      if (data.code === "unavailable" || response.status === 503) {
+        setUnavailable(data.error);
+        return;
+      }
+
+      if (!response.ok || data.ok !== true) {
+        const fields = data.fields || {};
+        fieldIds.forEach((id) => showFieldError(id, fields[id] || ""));
+        errorText.textContent = data.error || "We could not send your message. Please try again.";
+        errorBox.classList.remove("hidden");
+        return;
+      }
+
+      form.reset();
+      if (requested && [...toField.options].some((option) => option.value === requested)) {
+        toField.value = requested;
+      }
+      successBox.classList.remove("hidden");
+      successBox.focus?.();
+    } catch {
+      errorText.textContent = "We could not send your message. Please try again.";
+      errorBox.classList.remove("hidden");
+    } finally {
+      submitButton.disabled = false;
+      submitButton.textContent = "Send message";
+      resetWidget();
+    }
+  });
+</script>

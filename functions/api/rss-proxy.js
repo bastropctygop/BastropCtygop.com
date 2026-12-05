@@ -1,7 +1,9 @@
 /**
- * Cloudflare Pages Function — RSS Proxy
- * Fetches RSS feeds server-side to avoid CORS restrictions.
+ * RSS proxy used by the news page.
  * Endpoint: /api/rss-proxy?url=<encoded-rss-url>
+ *
+ * On Cloudflare Pages this file is a Pages Function. Workers deploys do not
+ * run Pages Functions, so worker/index.js calls these handlers directly.
  *
  * Only allows fetching from a whitelist of trusted RSS feed domains.
  */

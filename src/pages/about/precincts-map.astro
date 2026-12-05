@@ -1,34 +1,38 @@
 ---
 import PageLayout from '../../layouts/PageLayout.astro';
 import precinctsGeojson from '../../data/precincts-geojson.json';
+import { contactByPrecinct } from '../../lib/contacts';
 
 const precinctChairs = [
-  { precinct: '1001', name: 'Vacant', email: '', vacant: true, district: '10' },
-  { precinct: '1002', name: 'Vacant', email: '', vacant: true, district: '10' },
-  { precinct: '1003', name: 'Cathy Martinez', email: 'cathymartinez141@gmail.com', district: '10' },
-  { precinct: '1004', name: 'Debbie Denny', email: 'ddenny001@gmail.com', district: '10' },
-  { precinct: '1006', name: 'Michael Dickson', email: 'mike@goofythat.com', district: '10' },
-  { precinct: '1007', name: 'Monica Carson', email: 'precinctchair1007@bastropctygop.com', district: '27' },
-  { precinct: '1008', name: 'Lesley Guthrie', email: 'lesleygguthrie@gmail.com', district: '27' },
-  { precinct: '1009', name: 'Kim Casper', email: 'kcaspro2@yahoo.com', district: '27' },
-  { precinct: '2010', name: 'Chris Kirby', email: 'chris@thebridgefieldgroup.com', district: '10' },
-  { precinct: '2011', name: 'Beverly Watts', email: 'bevwatts2011@gmail.com', district: '27' },
-  { precinct: '2012', name: 'Vacant', email: '', vacant: true, district: '10' },
-  { precinct: '2013', name: 'Doug Kelsay', email: 'dougk@keltecsystems.com', district: '10' },
-  { precinct: '2014', name: 'Shari Wyatt', email: 'shari.wyatt.mail@gmail.com', district: '10' },
-  { precinct: '2015', name: 'Debra Wilson', email: 'villernc1@yahoo.com', district: '10' },
-  { precinct: '2016', name: 'James Page', email: 'jamespageBCRP@gmail.com', district: '10' },
-  { precinct: '3017', name: 'Mark L. Torrey', email: 'markltorreybcrp@gmail.com', district: '27' },
-  { precinct: '3018', name: 'Sue Beck', email: 'smbeck360@yahoo.com', district: '27' },
-  { precinct: '3019', name: 'Debra Carter', email: 'carter512djwc@gmail.com', district: '27' },
-  { precinct: '3020', name: 'Vacant', email: '', vacant: true, district: '27' },
-  { precinct: '4021', name: 'Amber Wilson', email: 'desertrose2469@yahoo.com', district: '10', note: 'Split in 2023' },
-  { precinct: '4022', name: 'Vacant', email: '', vacant: true, note: 'Resigned 06/2026', district: '10' },
-  { precinct: '4023', name: 'Cliff Sparks', email: 'dewar9893@mypacks.net', district: '10', parent: '4022' },
-  { precinct: '4024', name: 'Vacant', email: '', vacant: true, district: '10', parent: '4022' },
-  { precinct: '4025', name: 'Vacant', email: '', vacant: true, district: '10', parent: '4022' },
-  { precinct: '4026', name: 'Vacant', email: '', vacant: true, district: '10', parent: '4021' }
-];
+  { precinct: '1001', name: 'Vacant', vacant: true, district: '10' },
+  { precinct: '1002', name: 'Vacant', vacant: true, district: '10' },
+  { precinct: '1003', name: 'Cathy Martinez', district: '10' },
+  { precinct: '1004', name: 'Debbie Denny', district: '10' },
+  { precinct: '1006', name: 'Michael Dickson', district: '10' },
+  { precinct: '1007', name: 'Monica Carson', district: '27' },
+  { precinct: '1008', name: 'Lesley Guthrie', district: '27' },
+  { precinct: '1009', name: 'Kim Casper', district: '27' },
+  { precinct: '2010', name: 'Chris Kirby', district: '10' },
+  { precinct: '2011', name: 'Beverly Watts', district: '27' },
+  { precinct: '2012', name: 'Vacant', vacant: true, district: '10' },
+  { precinct: '2013', name: 'Doug Kelsay', district: '10' },
+  { precinct: '2014', name: 'Shari Wyatt', district: '10' },
+  { precinct: '2015', name: 'Debra Wilson', district: '10' },
+  { precinct: '2016', name: 'James Page', district: '10' },
+  { precinct: '3017', name: 'Mark L. Torrey', district: '27' },
+  { precinct: '3018', name: 'Sue Beck', district: '27' },
+  { precinct: '3019', name: 'Debra Carter', district: '27' },
+  { precinct: '3020', name: 'Vacant', vacant: true, district: '27' },
+  { precinct: '4021', name: 'Amber Wilson', district: '10', note: 'Split in 2023' },
+  { precinct: '4022', name: 'Vacant', vacant: true, note: 'Resigned 06/2026', district: '10' },
+  { precinct: '4023', name: 'Cliff Sparks', district: '10', parent: '4022' },
+  { precinct: '4024', name: 'Vacant', vacant: true, district: '10', parent: '4022' },
+  { precinct: '4025', name: 'Vacant', vacant: true, district: '10', parent: '4022' },
+  { precinct: '4026', name: 'Vacant', vacant: true, district: '10', parent: '4021' },
+].map((chair) => ({
+  ...chair,
+  slug: chair.vacant ? '' : contactByPrecinct(chair.precinct)?.slug || '',
+}));
 
 ---
 
@@ -95,13 +99,17 @@ const precinctChairs = [
           <!-- Precinct Cards Scroll List -->
           <div class="flex-1 overflow-y-auto pr-2 space-y-2 max-h-[460px] lg:max-h-none border border-gray-medium rounded-xl p-2 bg-white" id="sidebar-list">
             {precinctChairs.filter(c => !c.vacant).map((chair) => (
-              <button
-                type="button"
+              <div
                 data-precinct={chair.precinct}
                 data-search={ `${chair.precinct} ${chair.name.toLowerCase()} ${chair.vacant ? 'vacant' : ''}` }
-                class="w-full text-left rounded-xl border border-gray-medium p-3 hover:shadow-[var(--shadow-card-hover)] hover:border-navy transition-all duration-200 cursor-pointer bg-white group focus:outline-none focus:ring-2 focus:ring-navy flex items-center gap-3 active-precinct-card"
+                class="w-full text-left rounded-xl border border-gray-medium p-3 hover:shadow-[var(--shadow-card-hover)] hover:border-navy transition-all duration-200 bg-white group flex items-center gap-3 active-precinct-card"
               >
                 <!-- Badge -->
+                <button
+                  type="button"
+                  class="flex flex-1 items-center gap-3 min-w-0 text-left cursor-pointer focus:outline-none focus:ring-2 focus:ring-navy rounded-lg"
+                  data-select-precinct={chair.precinct}
+                >
                 <div class={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 text-white font-bold text-sm bg-navy group-hover:bg-red-primary transition-colors ${chair.vacant ? 'opacity-60 bg-text-muted group-hover:bg-text-muted' : ''}`} data-badge-precinct={chair.precinct}>
                   {chair.precinct}
                 </div>
@@ -115,7 +123,7 @@ const precinctChairs = [
                   </div>
                   <div class="flex justify-between items-center mt-1">
                     <span class="text-xs text-text-secondary truncate">
-                      {chair.vacant ? 'Interested? Contact BCRP' : chair.email}
+                      {chair.vacant ? 'Interested? Contact BCRP' : 'Precinct chair'}
                     </span>
                     {chair.note && (
                       <span class="text-[9px] font-bold uppercase tracking-wider text-red-primary bg-red-primary/10 px-1.5 py-0.5 rounded">
@@ -124,7 +132,13 @@ const precinctChairs = [
                     )}
                   </div>
                 </div>
-              </button>
+                </button>
+                {chair.slug && (
+                  <a href={`/contact/?to=${chair.slug}`} class="shrink-0 text-xs font-semibold text-red-primary hover:underline">
+                    Contact
+                  </a>
+                )}
+              </div>
             ))}
           </div>
 
@@ -231,6 +245,16 @@ const precinctChairs = [
     '4026': '#4ADE80'  // light green
   };
 
+  function escapeHtml(value) {
+    return String(value || '').replace(/[&<>"']/g, (ch) => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[ch]));
+  }
+
   // State management
   let map;
   let geoJsonLayer;
@@ -298,11 +322,15 @@ const precinctChairs = [
       });
 
       // Bind simple popup
+      const contactLink = chair.slug
+        ? `<p style="margin: 0 0 8px;"><a href="/contact/?to=${encodeURIComponent(chair.slug)}">Contact</a></p>`
+        : '';
       let popupContent = `
         <div style="font-family: sans-serif; font-size: 13px; line-height: 1.4; color: #1a1a1a;">
-          <h4 style="margin: 0 0 5px; font-weight: bold; color: #0d3b66; font-size: 14px;">Precinct ${pNum}</h4>
-          ${chair.name && !chair.vacant ? `<p style="margin: 0 0 4px;"><strong>Chair:</strong> ${chair.name}</p>` : ''}
-          <p style="margin: 0 0 8px;"><strong>US Congress:</strong> District ${chair.district || 'N/A'}</p>
+          <h4 style="margin: 0 0 5px; font-weight: bold; color: #0d3b66; font-size: 14px;">Precinct ${escapeHtml(pNum)}</h4>
+          ${chair.name && !chair.vacant ? `<p style="margin: 0 0 4px;"><strong>Chair:</strong> ${escapeHtml(chair.name)}</p>` : ''}
+          <p style="margin: 0 0 8px;"><strong>US Congress:</strong> District ${escapeHtml(chair.district || 'N/A')}</p>
+          ${contactLink}
       `;
 
       if (pNum === '4021' || pNum === '4022') {
@@ -537,7 +565,8 @@ const precinctChairs = [
     // Cards list click listeners
     const cards = document.querySelectorAll('.active-precinct-card');
     cards.forEach(card => {
-      card.addEventListener('click', () => {
+      const button = card.querySelector('[data-select-precinct]');
+      button?.addEventListener('click', () => {
         const pNum = card.getAttribute('data-precinct');
         if (pNum) {
           selectPrecinct(pNum, false);

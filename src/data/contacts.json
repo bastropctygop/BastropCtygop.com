@@ -1,0 +1,158 @@
+[
+  {
+    "slug": "party",
+    "name": "Bastrop County Republican Party",
+    "label": "General office",
+    "groups": ["party"]
+  },
+  {
+    "slug": "justin-bezner",
+    "name": "Justin Bezner",
+    "label": "County Chair",
+    "groups": ["leadership"],
+    "leadershipOrder": 1
+  },
+  {
+    "slug": "charitty-alexander",
+    "name": "Charitty Alexander",
+    "label": "Vice Chairwoman",
+    "groups": ["leadership"],
+    "leadershipOrder": 2
+  },
+  {
+    "slug": "james-page",
+    "name": "James Page",
+    "label": "Treasurer, Precinct 2016 Chair",
+    "leadershipLabel": "Treasurer",
+    "groups": ["leadership", "precinct"],
+    "leadershipOrder": 3,
+    "precinct": "2016"
+  },
+  {
+    "slug": "reed-lewis",
+    "name": "Reed Lewis",
+    "label": "Secretary",
+    "groups": ["leadership"],
+    "leadershipOrder": 4
+  },
+  {
+    "slug": "cliff-sparks",
+    "name": "Cliff Sparks",
+    "label": "Chaplain, Precinct 4023 Chair",
+    "leadershipLabel": "Chaplain",
+    "groups": ["leadership", "precinct"],
+    "leadershipOrder": 7,
+    "precinct": "4023"
+  },
+  {
+    "slug": "cathy-martinez",
+    "name": "Cathy Martinez",
+    "label": "Precinct 1003 Chair",
+    "groups": ["precinct"],
+    "precinct": "1003"
+  },
+  {
+    "slug": "debbie-denny",
+    "name": "Debbie Denny",
+    "label": "Precinct 1004 Chair",
+    "groups": ["precinct"],
+    "precinct": "1004"
+  },
+  {
+    "slug": "michael-dickson",
+    "name": "Michael Dickson",
+    "label": "Precinct 1006 Chair",
+    "groups": ["precinct"],
+    "precinct": "1006"
+  },
+  {
+    "slug": "monica-carson",
+    "name": "Monica Carson",
+    "label": "Precinct 1007 Chair",
+    "groups": ["precinct"],
+    "precinct": "1007"
+  },
+  {
+    "slug": "lesley-guthrie",
+    "name": "Lesley Guthrie",
+    "label": "Precinct 1008 Chair",
+    "groups": ["precinct"],
+    "precinct": "1008"
+  },
+  {
+    "slug": "kim-casper",
+    "name": "Kim Casper",
+    "label": "Precinct 1009 Chair",
+    "groups": ["precinct"],
+    "precinct": "1009"
+  },
+  {
+    "slug": "chris-kirby",
+    "name": "Chris Kirby",
+    "label": "Precinct 2010 Chair",
+    "groups": ["precinct"],
+    "precinct": "2010"
+  },
+  {
+    "slug": "beverly-watts",
+    "name": "Beverly Watts",
+    "label": "Precinct 2011 Chair",
+    "groups": ["precinct"],
+    "precinct": "2011"
+  },
+  {
+    "slug": "doug-kelsay",
+    "name": "Doug Kelsay",
+    "label": "Precinct 2013 Chair",
+    "groups": ["precinct"],
+    "precinct": "2013"
+  },
+  {
+    "slug": "shari-wyatt",
+    "name": "Shari Wyatt",
+    "label": "Precinct 2014 Chair",
+    "groups": ["precinct"],
+    "precinct": "2014"
+  },
+  {
+    "slug": "debra-wilson",
+    "name": "Debra Wilson",
+    "label": "Precinct 2015 Chair",
+    "groups": ["precinct"],
+    "precinct": "2015"
+  },
+  {
+    "slug": "mark-torrey",
+    "name": "Mark L. Torrey",
+    "label": "Precinct 3017 Chair",
+    "groups": ["precinct"],
+    "precinct": "3017"
+  },
+  {
+    "slug": "sue-beck",
+    "name": "Sue Beck",
+    "label": "Precinct 3018 Chair",
+    "groups": ["precinct"],
+    "precinct": "3018"
+  },
+  {
+    "slug": "debra-carter",
+    "name": "Debra Carter",
+    "label": "Precinct 3019 Chair",
+    "groups": ["precinct"],
+    "precinct": "3019"
+  },
+  {
+    "slug": "amber-wilson",
+    "name": "Amber Wilson",
+    "label": "Precinct 4021 Chair",
+    "groups": ["precinct"],
+    "precinct": "4021"
+  },
+  {
+    "slug": "jen-bezner",
+    "name": "Jen Bezner",
+    "label": "2026 Campaign Contact",
+    "groups": ["other"]
+  }
+]

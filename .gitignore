@@ -16,6 +16,11 @@ pnpm-debug.log*
 # environment variables
 .env
 .env.production
+.dev.vars
+.dev.vars.*
+
+# generated contact address book (personal emails). The Worker uses worker/contact-directory.js.
+contact-directory.local.json
 
 # macOS-specific files
 .DS_Store

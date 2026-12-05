@@ -1,26 +1,9 @@
 ---
 import PageLayout from '../../layouts/PageLayout.astro';
 import PrecinctCard from '../../components/ui/PrecinctCard.astro';
+import { contactsIn } from '../../lib/contacts';
 
-const precinctChairs = [
-  { precinct: '1003', name: 'Cathy Martinez', email: 'cathymartinez141@gmail.com' },
-  { precinct: '1004', name: 'Debbie Denny', email: 'ddenny001@gmail.com' },
-  { precinct: '1006', name: 'Michael Dickson', email: 'mike@goofythat.com' },
-  { precinct: '1007', name: 'Monica Carson', email: 'monicamcarson@yahoo.com' },
-  { precinct: '1008', name: 'Lesley Guthrie', email: 'lesleygguthrie@gmail.com' },
-  { precinct: '1009', name: 'Kim Casper', email: 'kcaspro2@yahoo.com' },
-  { precinct: '2010', name: 'Chris Kirby', email: 'chris@thebridgefieldgroup.com' },
-  { precinct: '2011', name: 'Beverly Watts', email: 'bevwatts2011@gmail.com' },
-  { precinct: '2013', name: 'Doug Kelsay', email: 'dougk@keltecsystems.com' },
-  { precinct: '2014', name: 'Shari Wyatt', email: 'shari.wyatt.mail@gmail.com' },
-  { precinct: '2015', name: 'Debra Wilson', email: 'villernc1@yahoo.com' },
-  { precinct: '2016', name: 'James Page', email: 'jamespageBCRP@gmail.com' },
-  { precinct: '3017', name: 'Mark L. Torrey', email: 'markltorreybcrp@gmail.com' },
-  { precinct: '3018', name: 'Sue Beck', email: 'smbeck360@yahoo.com' },
-  { precinct: '3019', name: 'Debra Carter', email: 'carter512djwc@gmail.com' },
-  { precinct: '4021', name: 'Amber Wilson', email: 'desertrose2469@yahoo.com' },
-  { precinct: '4023', name: 'Cliff Sparks', email: 'dewar9893@mypacks.net' },
-];
+const precinctChairs = contactsIn('precinct');
 
 ---
 
@@ -35,7 +18,7 @@ const precinctChairs = [
         Your Precinct Chairs' main job is to maximize the Republican vote in their precinct by Getting People In Your Precinct Involved, Identifying Voters, Registering Voters, Informing Voters and Turning Out Voters.
       </p>
       <p class="text-base text-text-secondary mb-8">
-        Click on a name to send email to your Precinct Chair.
+        Choose Contact to send a message to your Precinct Chair.
       </p>
 
       <!-- Search -->
@@ -58,10 +41,9 @@ const precinctChairs = [
         {precinctChairs.map((chair) => (
           <div data-precinct={chair.precinct} data-name={chair.name.toLowerCase()}>
             <PrecinctCard
-              precinct={chair.precinct}
+              precinct={chair.precinct || ""}
               name={chair.name}
-              email={chair.email}
-              note={chair.note}
+              contactSlug={chair.slug}
             />
           </div>
         ))}

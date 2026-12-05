@@ -19,7 +19,7 @@ const precincts = [
   {
     number: '1003',
     name: 'Cathy Martinez',
-    email: 'cathymartinez141@gmail.com',
+    slug: 'cathy-martinez',
     phone: '512-888-6387',
     coverage: 'Elgin city limits, central Elgin residential zones.',
     pollingPlace: 'Elgin Public Library, 404 N Hwy 95, Elgin, TX 78621',
@@ -29,7 +29,7 @@ const precincts = [
   {
     number: '1004',
     name: 'Debbie Denny',
-    email: 'ddenny001@gmail.com',
+    slug: 'debbie-denny',
     phone: '512-844-3930',
     coverage: 'Elgin East, rural farm roads.',
     pollingPlace: 'Elgin Public Library, 404 N Hwy 95, Elgin, TX 78621',
@@ -39,7 +39,7 @@ const precincts = [
   {
     number: '1006',
     name: 'Michael Dickson',
-    email: 'mike@goofythat.com',
+    slug: 'michael-dickson',
     phone: '512-718-4873',
     coverage: 'Northern Elgin, county line borders, and rural northern areas.',
     pollingPlace: 'Elgin Public Library, 404 N Hwy 95, Elgin, TX 78621',
@@ -49,7 +49,7 @@ const precincts = [
   {
     number: '1007',
     name: 'Monica Carson',
-    email: 'precinctchair1007@bastropctygop.com',
+    slug: 'monica-carson',
     phone: '512-426-5950',
     coverage: 'Western Bastrop County, Cedar Creek rural corridors, FM 535.',
     pollingPlace: 'Cedar Creek United Methodist Church, 5630 FM 535, Cedar Creek, TX 78612',
@@ -59,7 +59,7 @@ const precincts = [
   {
     number: '1008',
     name: 'Lesley Guthrie',
-    email: 'lesleygguthrie@gmail.com',
+    slug: 'lesley-guthrie',
     phone: '512-560-8793',
     coverage: 'North Bastrop, Camp Swift community, highway 95 north.',
     pollingPlace: 'Bastrop County Emergency Services Dist. 2, 120 FM 1441, Bastrop, TX 78602',
@@ -69,7 +69,7 @@ const precincts = [
   {
     number: '1009',
     name: 'Kim Casper',
-    email: 'kcaspro2@yahoo.com',
+    slug: 'kim-casper',
     phone: '512-799-4994',
     coverage: 'Circle D, Pine Forest, Highway 1441 corridors.',
     pollingPlace: 'Bastrop County Emergency Services Dist. 2, 120 FM 1441, Bastrop, TX 78602',
@@ -79,7 +79,7 @@ const precincts = [
   {
     number: '2010',
     name: 'Chris Kirby',
-    email: 'chris@thebridgefieldgroup.com',
+    slug: 'chris-kirby',
     phone: '512-589-1777',
     coverage: 'Paige community, eastern rural limits, Highway 290 east.',
     pollingPlace: 'Paige Community Center, 107 Main St, Paige, TX 78659',
@@ -89,7 +89,7 @@ const precincts = [
   {
     number: '2011',
     name: 'Beverly Watts',
-    email: 'bevwatts2011@gmail.com',
+    slug: 'beverly-watts',
     phone: '512-574-7689',
     coverage: 'Tahitian Village, Pine Forest, southern Bastrop city zones.',
     pollingPlace: 'Bastrop County Annex Building, 804 Pecan St, Bastrop, TX 78602',
@@ -107,7 +107,7 @@ const precincts = [
   {
     number: '2013',
     name: 'Doug Kelsay',
-    email: 'dougk@keltecsystems.com',
+    slug: 'doug-kelsay',
     phone: '512-762-2567',
     coverage: 'Wyldwood, Cedar Creek North, FM 969 corridors.',
     pollingPlace: 'Wyldwood Baptist Church, 398 FM 969, Bastrop, TX 78602',
@@ -117,7 +117,7 @@ const precincts = [
   {
     number: '2014',
     name: 'Shari Wyatt',
-    email: 'shari.wyatt.mail@gmail.com',
+    slug: 'shari-wyatt',
     phone: '512-923-9000',
     coverage: 'Rockne, Red Rock north, FM 535 south.',
     pollingPlace: 'Rockne Sacred Heart Parish Hall, 4045 FM 535, Bastrop, TX 78602',
@@ -127,7 +127,7 @@ const precincts = [
   {
     number: '2015',
     name: 'Debra Wilson',
-    email: 'villernc1@yahoo.com',
+    slug: 'debra-wilson',
     phone: '512-695-1495',
     coverage: 'Cedar Creek Southeast, rural ranges.',
     pollingPlace: 'Rockne Sacred Heart Parish Hall, 4045 FM 535, Bastrop, TX 78602',
@@ -137,7 +137,7 @@ const precincts = [
   {
     number: '2016',
     name: 'James Page',
-    email: 'jamespageBCRP@gmail.com',
+    slug: 'james-page',
     phone: '512-332-1920',
     coverage: 'Central Cedar Creek, residential rural subdivisions.',
     pollingPlace: 'Cedar Creek United Methodist Church, 5630 FM 535, Cedar Creek, TX 78612',
@@ -147,7 +147,7 @@ const precincts = [
   {
     number: '3017',
     name: 'Mark L. Torrey',
-    email: 'markltorreybcrp@gmail.com',
+    slug: 'mark-torrey',
     phone: '512-964-1832',
     coverage: 'Smithville City, North Smithville residential zones.',
     pollingPlace: 'Smithville City Hall, 317 Main St, Smithville, TX 78957',
@@ -157,7 +157,7 @@ const precincts = [
   {
     number: '3018',
     name: 'Sue Beck',
-    email: 'smbeck360@yahoo.com',
+    slug: 'sue-beck',
     phone: '512-913-7917',
     coverage: 'South Smithville, Rosanky, rural southern boundaries.',
     pollingPlace: 'Rosanky Community Center, 245 FM 535, Rosanky, TX 78953',
@@ -167,7 +167,7 @@ const precincts = [
   {
     number: '3019',
     name: 'Debra Carter',
-    email: 'carter512djwc@gmail.com',
+    slug: 'debra-carter',
     phone: '512-554-4841',
     coverage: 'Rosanky central, Jeddo community, rural southeastern corner.',
     pollingPlace: 'Rosanky Community Center, 245 FM 535, Rosanky, TX 78953',
@@ -185,7 +185,7 @@ const precincts = [
   {
     number: '4021',
     name: 'Amber Wilson',
-    email: 'desertrose2469@yahoo.com',
+    slug: 'amber-wilson',
     phone: '512-297-6800',
     coverage: 'Red Rock, Bateman, FM 20 southwest corridor.',
     pollingPlace: 'Red Rock Community Center, 114 Red Rock Rd, Red Rock, TX 78662',
@@ -203,7 +203,7 @@ const precincts = [
   {
     number: '4023',
     name: 'Cliff Sparks',
-    email: 'dewar9893@mypacks.net',
+    slug: 'cliff-sparks',
     phone: '512-5811232',
     coverage: 'Creedmoor, Del Valle boundaries, northwestern county corner.',
     pollingPlace: 'Wyldwood Baptist Church, 398 FM 969, Bastrop, TX 78602',
@@ -319,7 +319,7 @@ const precincts = [
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                 </svg>
-                Email Precinct Chair
+                Contact Precinct Chair
               </a>
               <p id="res-chair-phone" class="text-xs text-text-secondary mt-1 hidden"></p>
             </div>
@@ -405,7 +405,7 @@ const precincts = [
       resChairStatus.textContent = 'Official BCRP Precinct Chair';
       resChairContact.classList.remove('hidden');
       resChairVacant.classList.add('hidden');
-      resChairEmail.href = `mailto:${pct.email}`;
+      resChairEmail.href = pct.slug ? `/contact/?to=${encodeURIComponent(pct.slug)}` : '/contact/';
       
       if (pct.phone) {
         resChairPhone.textContent = `Phone: ${pct.phone}`;
