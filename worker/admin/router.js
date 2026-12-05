@@ -178,7 +178,7 @@ async function sharedLogin(env, password, name) {
  * @param {URL} url
  */
 function handleLogout(url) {
-  return redirect("/admin?notice=logged_out", { "Set-Cookie": clearSessionCookie(cookieSecure(url)) });
+  return redirect("/", { "Set-Cookie": clearSessionCookie(cookieSecure(url)) });
 }
 
 /**
