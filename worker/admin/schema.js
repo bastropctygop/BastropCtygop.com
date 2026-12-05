@@ -1,9 +1,12 @@
 /**
- * Applies migrations/0001_admin.sql. Safe to run on every request.
+ * Applies migrations/0001_admin.sql on every fresh isolate, then
+ * migrations/0002_user_accounts.sql once schema_version is still below 2.
  */
 import schemaSql from "../../migrations/0001_admin.sql";
+import userAccountSql from "../../migrations/0002_user_accounts.sql";
 
 export const SCHEMA_SQL = schemaSql;
+export const USER_ACCOUNT_SQL = userAccountSql;
 
 let ready = false;
 
@@ -36,9 +39,23 @@ export function splitSql(sql) {
  */
 export async function ensureSchema(db) {
   if (ready) return;
-  const statements = splitSql(SCHEMA_SQL);
-  for (const statement of statements) {
+  for (const statement of splitSql(SCHEMA_SQL)) {
     await db.prepare(statement).run();
+  }
+  const row = await db.prepare("SELECT MAX(version) AS version FROM schema_version").first();
+  if (Number(row?.version || 0) < 2) {
+    for (const statement of splitSql(USER_ACCOUNT_SQL)) {
+      try {
+        await db.prepare(statement).run();
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "";
+        if (!/duplicate column/i.test(message)) throw error;
+      }
+    }
+    await db
+      .prepare("INSERT OR IGNORE INTO schema_version (version, applied_at) VALUES (2, ?)")
+      .bind(new Date().toISOString())
+      .run();
   }
   ready = true;
 }

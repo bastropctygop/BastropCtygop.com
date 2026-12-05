@@ -964,11 +964,159 @@ export function listRoles(db) {
 export function listUsers(db) {
   return all(
     db,
-    `SELECT u.id, u.display_name, u.role_id, u.login_kind, u.active, u.person_id, r.name AS role_name
+    `SELECT u.id, u.display_name, u.username, u.role_id, u.login_kind, u.active, u.person_id, r.name AS role_name
      FROM users u
      JOIN roles r ON r.id = u.role_id
-     ORDER BY u.display_name`,
+     ORDER BY u.login_kind DESC, u.display_name COLLATE NOCASE`,
   );
+}
+
+/**
+ * @param {D1Database} db
+ * @param {string} username
+ */
+export function findUserByUsername(db, username) {
+  return first(
+    db,
+    `SELECT id, display_name, username, role_id, person_id, active, login_kind,
+            password_hash, password_salt, password_iterations
+     FROM users
+     WHERE username = ? COLLATE NOCASE`,
+    [username],
+  );
+}
+
+/**
+ * Public fields only. Password material is never included.
+ * @param {Record<string, unknown>} row
+ * @param {string} passwordStatus
+ */
+function userSnapshot(row, passwordStatus) {
+  return {
+    id: row.id,
+    display_name: row.display_name,
+    username: row.username || null,
+    role_id: row.role_id,
+    login_kind: row.login_kind,
+    active: row.active,
+    password_status: passwordStatus,
+  };
+}
+
+/**
+ * @param {D1Database} db
+ * @param {{ name: string, userId?: string | null }} actor
+ * @param {{ display_name: string, username: string, active: boolean }} fields
+ * @param {{ hash: string, salt: string, iterations: number }} passwordRecord
+ */
+export async function createIndividualUser(db, actor, fields, passwordRecord) {
+  const now = new Date().toISOString();
+  const id = crypto.randomUUID();
+  const active = fields.active ? 1 : 0;
+  const after = userSnapshot(
+    {
+      id,
+      display_name: fields.display_name,
+      username: fields.username,
+      role_id: "admin",
+      login_kind: "individual",
+      active,
+    },
+    "set",
+  );
+  await db.batch([
+    db.prepare(
+      `INSERT INTO users (
+        id, person_id, display_name, role_id, login_kind, password_hash, active, created_at, updated_at,
+        username, password_salt, password_iterations
+      ) VALUES (?, NULL, ?, 'admin', 'individual', ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(
+      id,
+      fields.display_name,
+      passwordRecord.hash,
+      active,
+      now,
+      now,
+      fields.username,
+      passwordRecord.salt,
+      passwordRecord.iterations,
+    ),
+    revisionStatement(db, {
+      entityType: "users",
+      entityId: id,
+      action: "create",
+      actor,
+      before: null,
+      after,
+    }),
+  ]);
+  return after;
+}
+
+/**
+ * @param {D1Database} db
+ * @param {{ name: string, userId?: string | null }} actor
+ * @param {string} id
+ * @param {{ hash: string, salt: string, iterations: number }} passwordRecord
+ */
+export async function resetUserPassword(db, actor, id, passwordRecord) {
+  const current = await first(
+    db,
+    "SELECT id, display_name, username, role_id, login_kind, active FROM users WHERE id = ?",
+    [id],
+  );
+  if (!current || current.login_kind === "shared") return null;
+  const now = new Date().toISOString();
+  const before = userSnapshot(current, "set");
+  const after = userSnapshot(current, "changed");
+  await db.batch([
+    db.prepare(
+      `UPDATE users
+       SET password_hash = ?, password_salt = ?, password_iterations = ?, updated_at = ?
+       WHERE id = ?`,
+    ).bind(passwordRecord.hash, passwordRecord.salt, passwordRecord.iterations, now, id),
+    revisionStatement(db, {
+      entityType: "users",
+      entityId: id,
+      action: "update",
+      actor,
+      before,
+      after,
+    }),
+  ]);
+  return after;
+}
+
+/**
+ * @param {D1Database} db
+ * @param {{ name: string, userId?: string | null }} actor
+ * @param {string} id
+ * @param {boolean} active
+ */
+export async function setUserActive(db, actor, id, active) {
+  const current = await first(
+    db,
+    "SELECT id, display_name, username, role_id, login_kind, active FROM users WHERE id = ?",
+    [id],
+  );
+  if (!current || current.login_kind === "shared") return null;
+  const flag = active ? 1 : 0;
+  if (Number(current.active) === flag) return userSnapshot(current, "set");
+  const now = new Date().toISOString();
+  const before = userSnapshot(current, "set");
+  const after = userSnapshot({ ...current, active: flag }, "set");
+  await db.batch([
+    db.prepare("UPDATE users SET active = ?, updated_at = ? WHERE id = ?").bind(flag, now, id),
+    revisionStatement(db, {
+      entityType: "users",
+      entityId: id,
+      action: "update",
+      actor,
+      before,
+      after,
+    }),
+  ]);
+  return after;
 }
 
 /**
