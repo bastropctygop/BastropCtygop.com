@@ -67,7 +67,7 @@ Open `https://bastropctygop.com/contact/` (or the workers.dev address). The form
 
 Names and roles are in `src/data/contacts.json`. That file has no email addresses. Addresses are only in `worker/contact-directory.js`, which the website build does not publish.
 
-Two leaders had no personal address on the old site, so their messages go to the party inbox until you change `worker/contact-directory.js`: Justin Bezner (County Chair) and Reed Lewis (Secretary). Monica Carson was listed with two different addresses; the comment on her line in that file says which one the form uses.
+Three leaders had no personal address on the site, so their messages go to the party inbox until you change `worker/contact-directory.js`: Justin Bezner (County Chair), Charitty Alexander (Vice Chairwoman), and Reed Lewis (Secretary). Monica Carson was listed with two different addresses; the comment on her line in that file says which one the form uses.
 
 To change who receives a person’s messages, edit that person’s line in `worker/contact-directory.js`, then deploy. To add or remove someone from the dropdown, edit both `src/data/contacts.json` and `worker/contact-directory.js` so the slugs match, then run:
 

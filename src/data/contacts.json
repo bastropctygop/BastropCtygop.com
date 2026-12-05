@@ -13,6 +13,13 @@
     "leadershipOrder": 1
   },
   {
+    "slug": "charitty-alexander",
+    "name": "Charitty Alexander",
+    "label": "Vice Chairwoman",
+    "groups": ["leadership"],
+    "leadershipOrder": 2
+  },
+  {
     "slug": "james-page",
     "name": "James Page",
     "label": "Treasurer, Precinct 2016 Chair",
