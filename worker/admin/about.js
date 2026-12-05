@@ -1,0 +1,207 @@
+import { esc, page } from "./html.js";
+
+/**
+ * Volunteer guide. Each section is one entry so a new topic is a new item.
+ * @type {{ id: string, title: string, html: string }[]}
+ */
+const SECTIONS = [
+  {
+    id: "overview",
+    title: "Overview",
+    html: `
+      <p>The staff area is the office notebook for Bastrop County Republican Party volunteers. Use it to keep the people list, the calendar, office shifts, meetings, and volunteer hours in one place.</p>
+      <p>It is separate from the public website. Visitors do not see these pages. Anyone who opens them is asked for the office password first.</p>
+      <p>A <strong>Staff Login</strong> link at the bottom of the public site footer opens the sign-in page.</p>`,
+  },
+  {
+    id: "signing-in",
+    title: "Signing in",
+    html: `
+      <p>There is one shared office password and no username. Everyone who knows that password uses the same login. The password is not written down on this page.</p>
+      <p><strong>Your name</strong> is optional. It is only a label on the change history, so other volunteers can see who added or edited a record. If you leave it blank, the history says Admin. The name is not a separate account.</p>
+      <p>After you sign in, you stay signed in for <strong>12 hours</strong>. Then you will need the password again.</p>
+      <p>A wrong password is rejected. After <strong>10 wrong tries from the same network within 15 minutes</strong>, sign-in is locked for the rest of that 15-minute window, even if the next try is correct. Wait and try again. Spaces at the very start or end of the password are ignored, which helps when a phone adds a space.</p>
+      <p>Use <strong>Log out</strong> in the header, or in the ☰ menu, when you are done. That ends the session right away.</p>`,
+  },
+  {
+    id: "menu",
+    title: "The menu and the pages",
+    html: `
+      <p>The blue header has a link for each main page: Dashboard, Calendar, Office, People, Hours, Coverage, and Settings. Those links are on every signed-in page.</p>
+      <p>The <strong>☰</strong> button opens a short menu. It holds <strong>About</strong> (this page) and <strong>Log out</strong>. Press Escape, or click outside the menu, to close it. New menu items can be added in one list later.</p>
+      <h3>Dashboard</h3>
+      <p>The home page after you sign in. It shows your name and four lists for the period from today through the end of the month that is two months ahead (this month and the next two):</p>
+      <ul>
+        <li><strong>Upcoming</strong> events, meetings, and office shifts that have not been removed.</li>
+        <li><strong>Open volunteer spots</strong> that still need people, with a link to Coverage.</li>
+        <li><strong>Meetings</strong> in that same stretch of time.</li>
+        <li><strong>Recent changes</strong>, the latest edits, with a link to each record’s history.</li>
+      </ul>
+      <p>From here you can add an event or add a person.</p>
+      <h3>Calendar</h3>
+      <p>Three ways to look at the same window: this month, next month, and the month after that. Times are Central.</p>
+      <ul>
+        <li><strong>Month</strong> shows a grid for each of those three months, including earlier days of the current month. Removed items stay on the day, crossed out.</li>
+        <li><strong>List</strong> is a table of items from today forward, with the type and the owner.</li>
+        <li><strong>By person</strong> asks you to choose someone, then lists their shifts and spots, and their meeting invitations, from today through the end of that window.</li>
+      </ul>
+      <h3>Office coverage</h3>
+      <p>The Office page is only office shifts, for the same three months. Open shifts have a sign-up box. <strong>Add a shift</strong> starts a new office shift. Precinct chairs are asked to cover one office shift each month.</p>
+      <h3>Events, spots, and owners</h3>
+      <p>An item on the calendar is an <strong>event</strong>, a <strong>meeting</strong>, or an <strong>office shift</strong>. Each one has a title, a start, an optional end, a location, a description, and an <strong>owner</strong>. The owner is a person from the directory. When email is turned on, the owner gets the daily note about spots that are still open.</p>
+      <p>A <strong>volunteer spot</strong> is a job at that item, such as Caller or Office coverage, plus how many people are needed. You can also set how many hours that spot should count. If you leave hours blank, the hours come from the start and end times. Office shifts need an end time so the hours can be counted. A new office shift starts with one Office coverage spot.</p>
+      <h3>Coverage gaps</h3>
+      <p>The Coverage page lists spots that are not full, from today through the end of the three-month window. They are grouped by owner. This shared login sees every owner. An event with no owner is grouped under “No owner.” The same gap is also shown at the top of that event. Removed events and removed spots are left off this list.</p>
+      <h3>People</h3>
+      <p>The directory stores a name, email, phone, precinct, role, a trained flag, and notes. Roles are precinct chair, volunteer, officer, election worker, and other. Email is what reminders use, so add it when you have it. Search the list, or hide people who have been removed. Open a person to edit them and to see their shifts, spots, and meeting invitations in the next three months.</p>
+      <h3>Meetings</h3>
+      <p>A meeting is a calendar item with minutes and an invitation list. Check the people you want, then choose <strong>Invite selected</strong>. For each guest you can record Yes, No, Maybe, or No response. Each invitation has an <strong>RSVP link</strong> the guest can open without signing in. They can answer Yes, No, or Maybe, and they can change that answer with the same link. The link stops working if the invitation is removed.</p>
+      <p><strong>Email RSVP links</strong> sends those links only when the email switch is on, and only to guests who have an email address. You can still copy a link and send it yourself when email is off. Save the minutes on the meeting page. They stay with that meeting.</p>
+      <h3>Hours</h3>
+      <p>Hours are kept per person, by the date the work was done. The page shows a <strong>monthly total</strong> for each person. Removed hour rows stay on the list, crossed out, and are not counted in the total.</p>
+      <p>Hours are filled in when you <strong>Mark complete</strong> on a signup, and when you use <strong>Fill in from completed shifts</strong>. That button also picks up shifts and spots whose end (or start, if there is no end) is already past. If the spot has its own hours, those are used. Otherwise the hours are the length of the item. If there is no length to use, mark the signup complete and type the hours by hand. You can edit any row: the person, the date, the hours (from 0.25 to 24), and the note. Rows filled in from a shift are marked “From a shift,” and you can still change them.</p>
+      <h3>History</h3>
+      <p>There is no separate history page for the whole office. Each person, event, and hours row has a <strong>History</strong> link. It lists every saved version: who made it, when, and what changed, with the old value crossed out and the new value beside it. The dashboard also lists the latest changes.</p>
+      <h3>Settings</h3>
+      <p>Settings is where the email switch lives, along with a dry run that previews mail without sending it, and a short note about future precinct-chair logins. The <strong>Email log</strong> link on that page opens the list of messages that were actually sent.</p>`,
+  },
+  {
+    id: "remove-restore",
+    title: "How Remove and Restore work",
+    html: `
+      <p>Nothing in the staff area is thrown away. <strong>Remove</strong> crosses the item out and records who removed it and when. You will see “Removed by [name] on [date].” The item stays on the page and on the calendar, with a line through it.</p>
+      <p>The note beside the button says: “Remove this item? It will stay visible, crossed out, and can be restored.”</p>
+      <p><strong>Restore</strong> brings it back. The history keeps both steps, and it keeps the before-and-after of every edit, not only removals.</p>
+      <p>Removing a signup also crosses out the hours that were filled in from that signup. Restoring the signup restores those hours too. Hours you typed by hand are left as they are.</p>
+      <p>People you have removed can be hidden with “Hide removed people.” They are still in the directory until you choose to show them again.</p>`,
+  },
+  {
+    id: "email",
+    title: "Email notifications",
+    html: `
+      <p>Email is <strong>off until a chair turns it on</strong> in Settings. While it is off, the morning job plans messages and then sends nothing. RSVP links still work; they are just not emailed for you.</p>
+      <p>The job runs <strong>once a day at about 8:00 AM Central</strong>. It does not run at other hours. Each message is sent only once for that day, person, and reason, so a second run the same morning does not repeat it.</p>
+      <ul>
+        <li><strong>Shift and spot reminders.</strong> Two days before, and again one day before, each person who is signed up and has an email address is reminded of what they are scheduled to do that day.</li>
+        <li><strong>Meeting reminders.</strong> Two days before and one day before, guests who did not answer No are reminded. The note includes their RSVP link. Guests who said No are not reminded.</li>
+        <li><strong>Coverage-gap alerts.</strong> Each morning, an event owner with an email address gets one note listing their spots that are still open, for events that start today through the end of the three-month window. Events with no owner, or an owner with no email, are not emailed. They still show on the Coverage page.</li>
+        <li><strong>Office-duty nudge.</strong> On the first seven days of the month, each precinct chair who has an email address and is not yet signed up for an office shift that month gets one reminder for the month.</li>
+        <li><strong>Thank-you.</strong> On the last day of the month, each person with more than zero hours that month, and an email address, gets a thank-you that lists those hours. If that note was not sent, the first or second day of the next month can still send it for the month that just ended. It is not sent twice.</li>
+      </ul>
+      <p>To turn email on: open <strong>Settings</strong>, check <strong>Send notification email</strong>, and choose <strong>Save settings</strong>. Uncheck it and save again to turn email off.</p>
+      <p><strong>Run dry run</strong> on Settings shows what the morning job would send for the date you pick. You can use the last day of a month to preview thank-you notes. A dry run never sends mail, even when the switch is on.</p>
+      <p>The <strong>Email log</strong>, linked from Settings, lists messages that were sent or that failed. If the log says none have been sent, nobody has been emailed yet.</p>
+      <p>On a meeting, <strong>Email RSVP links</strong> is separate from the morning job. It also waits until the switch is on, and it only emails guests who have an address.</p>`,
+  },
+  {
+    id: "how-tos",
+    title: "Step by step",
+    html: `
+      <h3>Add a person</h3>
+      <ol>
+        <li>Open <strong>People</strong> and choose <strong>Add person</strong>.</li>
+        <li>Enter the name. Add email, phone, and precinct if you have them.</li>
+        <li>Choose a role. Check <strong>Trained</strong> after they have been trained.</li>
+        <li>Choose <strong>Save</strong>. You can edit the same page later.</li>
+      </ol>
+      <h3>Create an event and ask for volunteers</h3>
+      <ol>
+        <li>Open <strong>Calendar</strong> and choose <strong>Add</strong>, or use <strong>Add event</strong> on the dashboard.</li>
+        <li>Set the type to Event. Enter the title, start, and end. Times are Central.</li>
+        <li>Choose an owner if someone should watch the open spots.</li>
+        <li>Under volunteer spot, name the job, how many people are needed, and the hours if you do not want them calculated from the start and end.</li>
+        <li>Choose <strong>Create</strong>. On the event page, <strong>Add a spot</strong> adds another job.</li>
+      </ol>
+      <h3>Sign someone up</h3>
+      <ol>
+        <li>Open the event and find the spot.</li>
+        <li>Under <strong>Sign someone up</strong>, choose the person and choose <strong>Sign up</strong>.</li>
+        <li>The count shows how many of the needed places are filled. Signing the same person up twice for the same spot is refused.</li>
+      </ol>
+      <h3>Schedule an office shift</h3>
+      <ol>
+        <li>Open <strong>Office</strong> and choose <strong>Add a shift</strong>.</li>
+        <li>Enter the title, start, and end. The end is required. The location is usually the party office.</li>
+        <li>Leave the volunteer spot as Office coverage unless this shift needs a different job, and set how many people are needed.</li>
+        <li>Choose <strong>Create</strong>. The shift appears on the office calendar. Use the sign-up box on an open shift, or open the shift and sign someone up there.</li>
+      </ol>
+      <h3>Set up a meeting, invite people, and record minutes</h3>
+      <ol>
+        <li>Add a calendar item and set the type to <strong>Meeting</strong>. Save it.</li>
+        <li>On the meeting, check the people to invite and choose <strong>Invite selected</strong>.</li>
+        <li>Copy an RSVP link to send yourself, or choose <strong>Email RSVP links</strong> if email is turned on.</li>
+        <li>As answers come in, they show as Yes, No, Maybe, or No response. You can set a response yourself.</li>
+        <li>Type the minutes and choose <strong>Save minutes</strong>.</li>
+      </ol>
+      <h3>Log or correct hours</h3>
+      <ol>
+        <li>On a signup, choose <strong>Mark complete</strong> when the work is done. If the item has a length, the hours are recorded.</li>
+        <li>Or open <strong>Hours</strong>, pick the month, and choose <strong>Fill in from completed shifts</strong> to record hours for finished shifts and spots that do not have an hours row yet.</li>
+        <li>To type hours yourself, use <strong>Add hours by hand</strong>: person, date, hours, and a note.</li>
+        <li>Choose <strong>Edit</strong> on a row to correct it, then <strong>Save</strong>.</li>
+      </ol>
+      <h3>Remove and restore an item</h3>
+      <ol>
+        <li>Open the person, event, spot, signup, invitation, or hours row.</li>
+        <li>Choose <strong>Remove</strong>. It stays visible, crossed out, with your name and the time.</li>
+        <li>Choose <strong>Restore</strong> to bring it back. Open <strong>History</strong> to see both steps and the earlier edits.</li>
+      </ol>
+      <h3>Turn email on</h3>
+      <ol>
+        <li>Open <strong>Settings</strong>.</li>
+        <li>Check <strong>Send notification email</strong> and choose <strong>Save settings</strong>.</li>
+        <li>Optional: choose a date and <strong>Run dry run</strong> to read what would go out. Nothing is sent.</li>
+        <li>After a real morning run, open <strong>Email log</strong> on the Settings page to see what was sent.</li>
+      </ol>`,
+  },
+  {
+    id: "coming",
+    title: "What's coming",
+    html: `
+      <p>Individual logins for precinct chairs are planned and are not available yet. Today there is only the shared office password, and that login can see the whole staff area.</p>
+      <p>Settings lists the roles that are ready for later: Admin, which is this shared login, and Precinct chair, which is reserved. A future chair login would belong to one person and would not replace the office password until that work is turned on.</p>`,
+  },
+  {
+    id: "tips",
+    title: "Tips and FAQ",
+    html: `
+      <h3>The password is rejected, and I think it is right</h3>
+      <p>Check for a space in the middle of the password. Spaces only at the start or end are ignored. If the office has had many wrong tries from the same network, wait 15 minutes.</p>
+      <h3>I removed the wrong thing</h3>
+      <p>Open it and choose Restore. If you removed a signup, the hours that came from that signup come back with it.</p>
+      <h3>Why did nobody get an email?</h3>
+      <p>The usual reasons: the switch on Settings is still off, the person has no email address, the guest already said No to a meeting, the owner is missing, or it is not yet the 8:00 AM Central run. A dry run shows the plan and does not send. The Email log shows what really went out.</p>
+      <h3>Can a guest answer without a password?</h3>
+      <p>Yes. The RSVP link is enough. They do not see the rest of the staff area.</p>
+      <h3>Which time zone are the dates in?</h3>
+      <p>Central time. Enter start and end the way you would say them in Bastrop.</p>
+      <h3>Where do I see who changed a record?</h3>
+      <p>Open the record and choose History. The name is the one that person typed at sign-in, or Admin if they left the name blank.</p>
+      <h3>Does Remove erase the record?</h3>
+      <p>No. It stays crossed out, with who and when, until someone restores it.</p>`,
+  },
+];
+
+/**
+ * @param {{ session: { name: string }, path: string, url: URL }} ctx
+ */
+export function aboutPage(ctx) {
+  const toc = `<nav class="toc card" aria-label="On this page"><h2>On this page</h2><ol>${SECTIONS.map(
+    (section) => `<li><a href="#${section.id}">${section.title}</a></li>`,
+  ).join("")}</ol></nav>`;
+  const body = `<article class="guide">
+    <h1>About the staff area</h1>
+    <p class="meta">A guide for county party volunteers. Signed in as ${esc(ctx.session.name)}.</p>
+    ${toc}
+    ${SECTIONS.map(
+      (section) => `<section class="card" id="${section.id}"><h2>${section.title}</h2>${section.html}</section>`,
+    ).join("")}
+  </article>`;
+  return page({
+    title: "About",
+    session: ctx.session,
+    path: ctx.path,
+    notice: ctx.url.searchParams.get("notice"),
+    body,
+  });
+}
