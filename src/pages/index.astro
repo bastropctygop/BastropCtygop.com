@@ -7,13 +7,13 @@ import GetInvolvedSection from '../components/sections/GetInvolvedSection.astro'
 import EventCard from '../components/ui/EventCard.astro';
 import NewsletterSignup from '../components/ui/NewsletterSignup.astro';
 import { getCollection } from 'astro:content';
+import { byDateAsc, isUpcoming, startOfToday } from '../lib/events';
 
 const allEvents = await getCollection('events');
-const today = new Date();
-today.setHours(0, 0, 0, 0);
+const today = startOfToday();
 const upcomingEvents = allEvents
-  .filter((e) => new Date(e.data.date) >= today)
-  .sort((a, b) => new Date(a.data.date).getTime() - new Date(b.data.date).getTime())
+  .filter((event) => isUpcoming(event, today))
+  .sort(byDateAsc)
   .slice(0, 3);
 
 const orgSchema = {
