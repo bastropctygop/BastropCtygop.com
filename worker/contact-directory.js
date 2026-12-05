@@ -19,8 +19,8 @@ export const PARTY_INBOX = "bastropctygop@gmail.com";
  */
 export const CONTACT_DIRECTORY = {
   party: PARTY_INBOX,
-  // No personal address was published for the chair, vice chairwoman, or secretary.
-  "justin-bezner": PARTY_INBOX,
+  "justin-bezner": "justin.bcrp@yahoo.com",
+  // No personal address was published for the vice chairwoman or secretary.
   "charitty-alexander": PARTY_INBOX,
   "james-page": "jamespageBCRP@gmail.com",
   "reed-lewis": PARTY_INBOX,
