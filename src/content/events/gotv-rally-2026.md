@@ -5,7 +5,8 @@ time: "1:30 PM – 5:00 PM"
 location: "Bastrop Convention Center"
 address: "1408 Chestnut Street, Bastrop, Texas 78602"
 category: "Political"
-description: "The Bastrop County Republican Party and Lost Pines Republican Women hosted the GOP Get Out the Vote Rally on Sunday, October 4, 2026. Thank you to everyone who attended."
+description: "Lost Pines Republican Women hosted the GOP Get Out the Vote Rally with the Bastrop County Republican Party on Sunday, October 4, 2026. Thank you to everyone who attended."
+facebook_url: "https://www.facebook.com/events/1504408671492937/"
 featured_image: "/Assets/gotv-rally-2026-flyer.png"
 ---
 
@@ -15,7 +16,7 @@ featured_image: "/Assets/gotv-rally-2026-flyer.png"
 
 **Vote Like Your Country Depends On It… Because It Does!**
 
-The **Bastrop County Republican Party** and **Lost Pines Republican Women** hosted the **GOP Get Out the Vote Rally** on Sunday, October 4, 2026. It was a free, public gathering to register voters, celebrate Republican accomplishments, and encourage conservative voters ahead of Election Day. Thank you to everyone who came.
+**Lost Pines Republican Women** hosted the **GOP Get Out the Vote Rally** with the **Bastrop County Republican Party** on Sunday, October 4, 2026. It was a free, public gathering to register voters, celebrate Republican accomplishments, and encourage conservative voters ahead of Election Day. Thank you to everyone who came.
 
 ### Event Details
 

@@ -1,0 +1,27 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import EventArchiveList from '../../components/events/EventArchiveList.astro';
+import { getCollection } from 'astro:content';
+import { eventsInYear } from '../../lib/events';
+
+const events2026 = eventsInYear(await getCollection('events'), 2026);
+---
+
+<PageLayout
+  title="2026 Events"
+  description="A record of Bastrop County Republican Party events from 2026, including meetings, the state convention, parades, Boots & BBQ, and the Get Out the Vote rally."
+>
+  <section class="py-10 lg:py-16">
+    <div class="container max-w-4xl">
+      <h1 class="text-3xl lg:text-4xl font-extrabold text-text-primary mb-4">2026 Events</h1>
+      <p class="text-lg text-text-secondary mb-3">
+        These meetings, parades, fundraisers, and other gatherings were held in 2026. They are listed in date order.
+      </p>
+      <p class="text-text-secondary mb-10">
+        Events that already have a page on this site link to that page. The others come from the announcements on the <a href="https://www.facebook.com/BCRPBastropTX" class="text-navy font-semibold hover:text-red-primary underline" target="_blank" rel="noopener noreferrer">Bastrop County Republican Party Facebook page</a>. This is a record of events that have already taken place. For the 2025 record, see <a href="/events/2025/" class="text-navy font-semibold hover:text-red-primary underline">2025 events</a>.
+      </p>
+
+      <EventArchiveList events={events2026} headingLevel="h2" />
+    </div>
+  </section>
+</PageLayout>

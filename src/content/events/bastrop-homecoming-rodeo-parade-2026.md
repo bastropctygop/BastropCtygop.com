@@ -6,6 +6,7 @@ location: "Downtown Bastrop"
 address: "Cedar Street to Main Street, Bastrop, TX"
 category: "Community"
 description: "The Bastrop County Republican Party participated in the Bastrop Homecoming & Rodeo Parade on August 1, 2026. Thank you to everyone who walked the route with us."
+facebook_url: "https://www.facebook.com/events/1370415878375092/"
 ---
 
 ## 🤠 Bastrop Homecoming & Rodeo Parade
