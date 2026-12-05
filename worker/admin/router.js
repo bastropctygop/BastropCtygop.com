@@ -1,0 +1,226 @@
+/**
+ * Staff routes. Every /admin page and /api/admin request checks the session here.
+ */
+import {
+  SHARED_USER_ID,
+  clearSessionCookie,
+  clientIp,
+  cookieSecure,
+  loginLimited,
+  missingAdminSecrets,
+  originAllowed,
+  passwordsMatch,
+  readSession,
+  recordLoginFailure,
+  sessionCookie,
+} from "./auth.js";
+import { calendarPage, coveragePage, officePage } from "./calendar.js";
+import { dashboardPage } from "./dashboard.js";
+import { eventCreate, eventOne, inviteOne, signupOne, slotOne } from "./events.js";
+import { historyPage } from "./history.js";
+import { hoursOne, hoursPage } from "./hours.js";
+import { field, page, problem, submit } from "./html.js";
+import { formText, isUuid, jsonResponse, readForm, redirect } from "./http.js";
+import { peopleCreate, peopleList, peopleOne } from "./people.js";
+import { rsvpPage } from "./rsvp.js";
+import { ensureSchema } from "./schema.js";
+import { notificationsPage, settingsPage } from "./settings.js";
+import { runNotifications } from "./notify.js";
+import { chicagoParts, isDay } from "./time.js";
+
+const UUID = "([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})";
+
+/**
+ * @param {Request} request
+ * @param {{ DB?: D1Database, ADMIN_PASSWORD?: string, ADMIN_SESSION_SECRET?: string }} env
+ */
+export async function handleAdminRequest(request, env) {
+  const url = new URL(request.url);
+  const path = url.pathname.replace(/\/+$/, "") || "/";
+  try {
+    if (!env.DB) return problem("The staff database is not connected.", 500);
+    await ensureSchema(env.DB);
+    const db = env.DB;
+    if (path === "/rsvp") return rsvpPage({ request, env, url, db });
+    if (!["GET", "POST"].includes(request.method)) return methodNotAllowed(path);
+    if (request.method === "POST" && !originAllowed(request, url)) {
+      if (path.startsWith("/api/")) return jsonResponse({ ok: false, error: "Forbidden." }, 403);
+      return problem("That request was blocked.", 403);
+    }
+    if (path === "/admin/login" && request.method === "POST") return handleLogin(request, env, url, db);
+    if (path === "/admin/logout" && request.method === "POST") return handleLogout(url);
+    const session = await readSession(request, env, db);
+    if (path === "/admin" || path === "/admin/login") {
+      if (request.method !== "GET") return methodNotAllowed(path);
+      if (session) return redirect("/admin/dashboard");
+      return loginPage(url);
+    }
+    if (path === "/api/admin" || path.startsWith("/api/admin/")) {
+      if (!session) return jsonResponse({ ok: false, error: "Sign in required." }, 401);
+      return handleApi({ request, env, url, db, path, session });
+    }
+    if (path !== "/admin" && !path.startsWith("/admin/")) return problem("Not found.", 404);
+    if (!session) return redirect("/admin");
+    return dispatch({ request, env, url, db, path, session });
+  } catch (error) {
+    const code = error && /** @type {{ code?: string }} */ (error).code;
+    if (code === "too_large") {
+      if (path.startsWith("/api/")) return jsonResponse({ ok: false, error: "That submission is too large." }, 413);
+      return problem("That submission is too large.", 413);
+    }
+    console.error(
+      JSON.stringify({
+        message: "admin request failed",
+        reason: error instanceof Error ? error.name : "error",
+      }),
+    );
+    if (path.startsWith("/api/")) return jsonResponse({ ok: false, error: "Something went wrong." }, 500);
+    return problem("Something went wrong. Please try again.", 500);
+  }
+}
+
+/**
+ * @param {string} path
+ */
+function methodNotAllowed(path) {
+  if (path.startsWith("/api/")) {
+    return jsonResponse({ ok: false, error: "Method not allowed." }, 405, { Allow: "GET, POST" });
+  }
+  return problem("That action is not available.", 405);
+}
+
+/**
+ * @param {URL} url
+ */
+function loginPage(url) {
+  const body = `<div class="card login-card">
+    <h1>Staff login</h1>
+    <p class="meta">Use the shared office password. Your name is only used to label edits in the change history.</p>
+    <form method="post" action="/admin/login">
+      ${field({ label: "Password", name: "password", type: "password", required: true, autocomplete: "current-password" })}
+      ${field({ label: "Your name", name: "name", maxlength: 80, autocomplete: "name", help: "Optional. Leave this blank to record edits as Admin." })}
+      ${submit("Sign in")}
+    </form>
+  </div>`;
+  const notice = url.searchParams.get("notice");
+  const status = notice === "rate_limited" ? 429 : notice === "unavailable" ? 503 : 200;
+  return page({ title: "Staff login", session: null, path: "/admin", notice, status, body });
+}
+
+/**
+ * @param {Request} request
+ * @param {{ ADMIN_PASSWORD?: string, ADMIN_SESSION_SECRET?: string }} env
+ * @param {URL} url
+ * @param {D1Database} db
+ */
+async function handleLogin(request, env, url, db) {
+  const ip = clientIp(request);
+  if (await loginLimited(db, ip)) return loginPage(new URL("/admin?notice=rate_limited", url));
+  const missing = missingAdminSecrets(env);
+  if (missing.length) {
+    console.error(JSON.stringify({ message: "admin login unavailable", reason: missing }));
+    return loginPage(new URL("/admin?notice=unavailable", url));
+  }
+  const form = await readForm(request);
+  const password = typeof form.get("password") === "string" ? String(form.get("password")).slice(0, 1000) : "";
+  const name = formText(form, "name", 80) || "Admin";
+  if (!(await passwordsMatch(password, String(env.ADMIN_PASSWORD)))) {
+    await recordLoginFailure(db, ip);
+    console.error(JSON.stringify({ message: "admin login failed" }));
+    return redirect("/admin?notice=bad_login");
+  }
+  const cookie = await sessionCookie(
+    String(env.ADMIN_SESSION_SECRET),
+    { userId: SHARED_USER_ID, name },
+    cookieSecure(url),
+  );
+  return redirect("/admin/dashboard", { "Set-Cookie": cookie });
+}
+
+/**
+ * @param {URL} url
+ */
+function handleLogout(url) {
+  return redirect("/admin?notice=logged_out", { "Set-Cookie": clearSessionCookie(cookieSecure(url)) });
+}
+
+/**
+ * @param {{ request: Request, env: any, url: URL, db: D1Database, path: string, session: any }} ctx
+ */
+async function handleApi(ctx) {
+  if (ctx.path === "/api/admin/session" && ctx.request.method === "GET") {
+    return jsonResponse({ ok: true, name: ctx.session.name, role: ctx.session.roleId });
+  }
+  if (ctx.path === "/api/admin/notifications/dry-run" && ctx.request.method === "POST") {
+    const form = await readForm(ctx.request);
+    const requested = formText(form, "today", 10);
+    const today = isDay(requested) ? requested : chicagoParts().day;
+    const result = await runNotifications(ctx.env, ctx.db, {
+      today,
+      dryRun: true,
+      respectClock: false,
+      origin: ctx.url.origin,
+    });
+    return jsonResponse({
+      ok: true,
+      sent: result.sent,
+      failed: result.failed || 0,
+      reason: result.reason,
+      emailsEnabled: result.emailsEnabled,
+      planned: result.planned.map((item) => ({
+        kind: item.kind,
+        to: item.email,
+        subject: item.subject,
+        body: item.body,
+        dedupeKey: item.dedupeKey,
+      })),
+    });
+  }
+  if (ctx.request.method !== "GET" && ctx.request.method !== "POST") return methodNotAllowed(ctx.path);
+  return jsonResponse({ ok: false, error: "Not found." }, 404);
+}
+
+/**
+ * @param {{ request: Request, env: any, url: URL, db: D1Database, path: string, session: any }} ctx
+ */
+async function dispatch(ctx) {
+  const { path, request } = ctx;
+  if (path === "/admin/dashboard") {
+    if (request.method !== "GET") return methodNotAllowed(path);
+    return dashboardPage(ctx);
+  }
+  if (path === "/admin/calendar") {
+    if (request.method !== "GET") return methodNotAllowed(path);
+    return calendarPage(ctx);
+  }
+  if (path === "/admin/office") return officePage(ctx);
+  if (path === "/admin/coverage") {
+    if (request.method !== "GET") return methodNotAllowed(path);
+    return coveragePage(ctx);
+  }
+  if (path === "/admin/people/new") return peopleCreate(ctx);
+  if (path === "/admin/people") return request.method === "POST" ? peopleCreate(ctx) : peopleList(ctx);
+  let match = path.match(new RegExp(`^/admin/people/${UUID}$`, "i"));
+  if (match && isUuid(match[1])) return peopleOne(ctx, match[1]);
+  if (path === "/admin/events/new" || (path === "/admin/events" && request.method === "POST")) return eventCreate(ctx);
+  if (path === "/admin/events") return redirect("/admin/calendar");
+  match = path.match(new RegExp(`^/admin/events/${UUID}$`, "i"));
+  if (match) return eventOne(ctx, match[1]);
+  match = path.match(new RegExp(`^/admin/slots/${UUID}$`, "i"));
+  if (match && request.method === "POST") return slotOne(ctx, match[1]);
+  match = path.match(new RegExp(`^/admin/signups/${UUID}$`, "i"));
+  if (match && request.method === "POST") return signupOne(ctx, match[1]);
+  match = path.match(new RegExp(`^/admin/invites/${UUID}$`, "i"));
+  if (match && request.method === "POST") return inviteOne(ctx, match[1]);
+  if (path === "/admin/hours") return hoursPage(ctx);
+  match = path.match(new RegExp(`^/admin/hours/${UUID}$`, "i"));
+  if (match) return hoursOne(ctx, match[1]);
+  if (path === "/admin/settings") return settingsPage(ctx);
+  if (path === "/admin/notifications") {
+    if (request.method !== "GET") return methodNotAllowed(path);
+    return notificationsPage(ctx);
+  }
+  match = path.match(/^\/admin\/history\/([a-z]+)\/([A-Za-z0-9_-]{1,80})$/);
+  if (match && request.method === "GET") return historyPage(ctx, match[1], match[2]);
+  return problem("That page is not in the staff area.", 404);
+}

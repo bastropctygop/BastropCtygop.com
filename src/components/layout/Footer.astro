@@ -118,9 +118,12 @@ const currentYear = new Date().getFullYear();
         <p class="text-[11px] text-white/50 text-center lg:text-left leading-relaxed max-w-4xl tracking-wide">
           This website is political advertising paid for by the Bastrop County Republican Party. Contributions to the Bastrop County Republican Party are not tax deductible as charitable contributions for Federal income tax purposes. This website is not authorized by any candidate or candidate committee.
         </p>
-        <p class="text-[11px] text-white/50 font-bold tracking-wider whitespace-nowrap">
-          &copy; {currentYear} BASTROP COUNTY REPUBLICAN PARTY
-        </p>
+        <div class="flex flex-col items-center lg:items-end gap-2">
+          <p class="text-[11px] text-white/50 font-bold tracking-wider whitespace-nowrap">
+            &copy; {currentYear} BASTROP COUNTY REPUBLICAN PARTY
+          </p>
+          <a href="/admin" class="text-white/80 hover:text-white hover:translate-x-1 inline-block transition-all text-sm font-medium">Staff Login</a>
+        </div>
       </div>
     </div>
   </div>
