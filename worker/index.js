@@ -10,9 +10,12 @@ import { onRequestGet, onRequestOptions } from "../functions/api/rss-proxy.js";
 import { handleAdminRequest } from "./admin/router.js";
 import { handleScheduled } from "./admin/notify.js";
 import { handleContact } from "./contact.js";
+import { handleIntake } from "./intake.js";
 
 const PROXY_PATH = "/api/rss-proxy";
 const CONTACT_PATH = "/api/contact";
+const EVENT_REQUEST_PATH = "/api/event-request";
+const VOLUNTEER_SIGNUP_PATH = "/api/volunteer-signup";
 
 export default {
   async fetch(request, env) {
@@ -21,6 +24,10 @@ export default {
 
     if (path === CONTACT_PATH) {
       return handleContact(request, env);
+    }
+
+    if (path === EVENT_REQUEST_PATH || path === VOLUNTEER_SIGNUP_PATH) {
+      return handleIntake(request, env, path);
     }
 
     if (path === PROXY_PATH) {

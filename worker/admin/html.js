@@ -52,6 +52,7 @@ const ERROR_NOTICES = new Set(["bad_login", "rate_limited", "unavailable", "forb
 const NAV = [
   ["/admin/dashboard", "Dashboard"],
   ["/admin/calendar", "Calendar"],
+  ["/admin/requests", "Event Requests"],
   ["/admin/office", "Office"],
   ["/admin/people", "People"],
   ["/admin/hours", "Hours"],
@@ -225,7 +226,9 @@ export function layout(opts) {
     : opts.session
       ? `<nav aria-label="Staff">${NAV.map(([href, label]) => {
           const on = path === href || path.startsWith(`${href}/`);
-          return `<a href="${href}"${on ? ' aria-current="page"' : ""}>${label}</a>`;
+          const pending = Number(opts.session?.pendingRequests || 0);
+          const text = href === "/admin/requests" && pending > 0 ? `${label} (${pending})` : label;
+          return `<a href="${href}"${on ? ' aria-current="page"' : ""}>${text}</a>`;
         }).join("")}</nav>
         <form method="post" action="/admin/logout" class="logout">${hidden("_action", "logout")}<button type="submit">Log out</button></form>`
       : `<a class="site-link" href="/">Back to the website</a>`;

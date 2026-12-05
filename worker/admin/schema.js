@@ -1,12 +1,15 @@
 /**
  * Applies migrations/0001_admin.sql on every fresh isolate, then
- * migrations/0002_user_accounts.sql once schema_version is still below 2.
+ * migrations/0002_user_accounts.sql once schema_version is still below 2,
+ * then migrations/0003_intake.sql once schema_version is still below 3.
  */
 import schemaSql from "../../migrations/0001_admin.sql";
 import userAccountSql from "../../migrations/0002_user_accounts.sql";
+import intakeSql from "../../migrations/0003_intake.sql";
 
 export const SCHEMA_SQL = schemaSql;
 export const USER_ACCOUNT_SQL = userAccountSql;
+export const INTAKE_SQL = intakeSql;
 
 let ready = false;
 
@@ -43,7 +46,8 @@ export async function ensureSchema(db) {
     await db.prepare(statement).run();
   }
   const row = await db.prepare("SELECT MAX(version) AS version FROM schema_version").first();
-  if (Number(row?.version || 0) < 2) {
+  let version = Number(row?.version || 0);
+  if (version < 2) {
     for (const statement of splitSql(USER_ACCOUNT_SQL)) {
       try {
         await db.prepare(statement).run();
@@ -54,6 +58,21 @@ export async function ensureSchema(db) {
     }
     await db
       .prepare("INSERT OR IGNORE INTO schema_version (version, applied_at) VALUES (2, ?)")
+      .bind(new Date().toISOString())
+      .run();
+    version = 2;
+  }
+  if (version < 3) {
+    for (const statement of splitSql(INTAKE_SQL)) {
+      try {
+        await db.prepare(statement).run();
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "";
+        if (!/duplicate column|already exists/i.test(message)) throw error;
+      }
+    }
+    await db
+      .prepare("INSERT OR IGNORE INTO schema_version (version, applied_at) VALUES (3, ?)")
       .bind(new Date().toISOString())
       .run();
   }

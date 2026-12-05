@@ -1,5 +1,5 @@
-import { listNotifications, listRoles, listUsers, setEmailsEnabled } from "./data.js";
-import { emailsEnabled } from "./mail.js";
+import { listNotifications, listRoles, listUsers, setEmailsEnabled, setIntakeEmailsEnabled } from "./data.js";
+import { emailsEnabled, intakeEmailsEnabled } from "./mail.js";
 import { runNotifications } from "./notify.js";
 import { empty, esc, field, hidden, page, submit } from "./html.js";
 import { formChecked, formText, readForm, redirect } from "./http.js";
@@ -25,13 +25,17 @@ export async function settingsPage(ctx) {
       });
       preview.today = today;
     } else {
+      const actor = { name: ctx.session.name, userId: ctx.session.userId };
       const enabled = formChecked(form, "emails_enabled") ? "1" : "0";
-      await setEmailsEnabled(ctx.db, { name: ctx.session.name, userId: ctx.session.userId }, enabled);
+      const intake = formChecked(form, "intake_emails_enabled") ? "1" : "0";
+      await setEmailsEnabled(ctx.db, actor, enabled);
+      await setIntakeEmailsEnabled(ctx.db, actor, intake);
       return redirect("/admin/settings?notice=saved");
     }
   }
-  const [enabled, roles, users] = await Promise.all([
+  const [enabled, intake, roles, users] = await Promise.all([
     emailsEnabled(ctx.db),
+    intakeEmailsEnabled(ctx.db),
     listRoles(ctx.db),
     listUsers(ctx.db),
   ]);
@@ -48,6 +52,13 @@ export async function settingsPage(ctx) {
         type: "checkbox",
         checked: enabled,
         help: "Off until a chair turns it on. Reminders, RSVP mail, coverage alerts, office nudges, and thank-you notes all wait on this switch.",
+      })}
+      ${field({
+        label: "Email admins on new event requests / volunteer sign-ups",
+        name: "intake_emails_enabled",
+        type: "checkbox",
+        checked: intake,
+        help: "Off until a chair turns it on. When it is on, bastropctygop@gmail.com is emailed as soon as a form is submitted, and the morning job includes items that are still waiting.",
       })}
       ${submit("Save settings")}
     </form>
@@ -67,6 +78,7 @@ export async function settingsPage(ctx) {
         <li>A daily note to event owners about spots that are still open.</li>
         <li>Once, early in the month, a nudge to precinct chairs with no office shift that month.</li>
         <li>On the last day of the month, a thank-you with each person's hours.</li>
+        <li>When the intake switch is on, a morning note listing event requests still pending and volunteer sign-ups still marked New.</li>
       </ul>
       <p class="help">The job runs at about 8:00 AM Central. <a href="/admin/notifications">Email log</a></p>
     </div>
@@ -96,9 +108,12 @@ function renderPreview(preview) {
       </tr>`).join("")}</tbody></table>`
     : empty(`Nothing would be sent for ${preview.today}.`);
   const gate = preview.emailsEnabled
-    ? "The email switch is on. This dry run still did not send anything."
-    : "The email switch is off, so the daily job would not send these either.";
-  return `<div class="notice">Dry run for ${esc(preview.today)}. Sent: 0. ${esc(gate)}</div>${rows}`;
+    ? "The reminder switch is on. This dry run still did not send anything."
+    : "The reminder switch is off, so those daily notes would not send.";
+  const intakeGate = preview.intakeEmailsEnabled
+    ? "The event-request and volunteer switch is on."
+    : "The event-request and volunteer switch is off, so that morning note would not send.";
+  return `<div class="notice">Dry run for ${esc(preview.today)}. Sent: 0. ${esc(gate)} ${esc(intakeGate)}</div>${rows}`;
 }
 
 /**

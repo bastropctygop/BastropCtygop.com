@@ -14,6 +14,15 @@ export async function emailsEnabled(db) {
 }
 
 /**
+ * Separate from the reminder switch. Off until a chair turns it on.
+ * @param {D1Database} db
+ */
+export async function intakeEmailsEnabled(db) {
+  const row = await db.prepare("SELECT value FROM settings WHERE key = 'intake_emails_enabled'").first();
+  return row?.value === "1";
+}
+
+/**
  * @param {{ APPS_SCRIPT_URL?: string, APPS_SCRIPT_TOKEN?: string }} env
  * @param {D1Database} db
  * @param {{ to: string, subject: string, message: string }} message
@@ -22,6 +31,26 @@ export async function sendAdminEmail(env, db, message) {
   if (!(await emailsEnabled(db))) {
     return { ok: false, sent: false, reason: "disabled" };
   }
+  return deliverAdminEmail(env, message);
+}
+
+/**
+ * @param {{ APPS_SCRIPT_URL?: string, APPS_SCRIPT_TOKEN?: string }} env
+ * @param {D1Database} db
+ * @param {{ to: string, subject: string, message: string }} message
+ */
+export async function sendIntakeEmail(env, db, message) {
+  if (!(await intakeEmailsEnabled(db))) {
+    return { ok: false, sent: false, reason: "disabled" };
+  }
+  return deliverAdminEmail(env, message);
+}
+
+/**
+ * @param {{ APPS_SCRIPT_URL?: string, APPS_SCRIPT_TOKEN?: string }} env
+ * @param {{ to: string, subject: string, message: string }} message
+ */
+async function deliverAdminEmail(env, message) {
   if (!appsScriptIsConfigured(env)) {
     return { ok: false, sent: false, reason: "mailer_not_configured" };
   }

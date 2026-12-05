@@ -1,5 +1,6 @@
 ---
 import PageLayout from '../../layouts/PageLayout.astro';
+import IntakeFormScript from '../../components/forms/IntakeFormScript.astro';
 
 const volunteerRoles = [
   { id: 'block_walking', label: 'Door Knocking & Block Walking', desc: 'Connect directly with voters in your neighborhood to distribute materials and share conservative messages.' },
@@ -48,16 +49,16 @@ const volunteerSchema = {
         </div>
 
         <!-- Form Component -->
-        <form 
-          action="https://formsubmit.co/bastropctygop@gmail.com" 
-          method="POST" 
+        <form
+          id="volunteer-form"
+          action="/api/volunteer-signup"
+          method="POST"
           class="p-6 md:p-10 space-y-8"
         >
-          <!-- Form Configuration (FormSubmit.co) -->
-          <input type="hidden" name="_next" value="https://www.bastropctygop.com/resources/volunteer-success/" />
-          <input type="hidden" name="_subject" value="New BCRP Volunteer Sign-Up" />
-          <input type="hidden" name="_template" value="table" />
-          <input type="hidden" name="_captcha" value="false" />
+          <div class="absolute -left-[9999px] h-0 w-0 overflow-hidden" aria-hidden="true">
+            <label for="volunteer-company-url">Company website</label>
+            <input type="text" id="volunteer-company-url" name="company_url" tabindex="-1" autocomplete="off" />
+          </div>
 
           <!-- Contact Information Grid -->
           <div class="space-y-6">
@@ -172,6 +173,9 @@ const volunteerSchema = {
             </div>
           </div>
 
+          <p id="volunteer-form-error" class="hidden rounded-lg border border-red-primary/30 bg-red-primary/5 px-4 py-3 text-sm text-red-primary" role="alert"></p>
+          <div id="volunteer-form-turnstile"></div>
+
           <!-- Submit Button -->
           <div class="pt-4 border-t border-gray-100 flex justify-end">
             <button 
@@ -187,4 +191,5 @@ const volunteerSchema = {
 
     </div>
   </div>
+  <IntakeFormScript formId="volunteer-form" successPath="/resources/volunteer-success/" />
 </PageLayout>

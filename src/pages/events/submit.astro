@@ -1,5 +1,6 @@
 ---
 import PageLayout from '../../layouts/PageLayout.astro';
+import IntakeFormScript from '../../components/forms/IntakeFormScript.astro';
 ---
 
 <PageLayout
@@ -19,16 +20,14 @@ import PageLayout from '../../layouts/PageLayout.astro';
       <!-- Form -->
       <form
         id="event-submit-form"
-        action="https://formsubmit.co/bastropctygop@gmail.com"
+        action="/api/event-request"
         method="POST"
         class="space-y-6"
       >
-        <!-- FormSubmit Config -->
-        <input type="hidden" name="_subject" value="New Event Submission — BastropCtyGOP.com">
-        <input type="hidden" name="_captcha" value="true">
-        <input type="hidden" name="_template" value="table">
-        <input type="hidden" name="_next" value="https://www.bastropctygop.com/events/submit-success/">
-        <input type="text" name="_honey" style="display:none">
+        <div class="absolute -left-[9999px] h-0 w-0 overflow-hidden" aria-hidden="true">
+          <label for="event-company-url">Company website</label>
+          <input type="text" id="event-company-url" name="company_url" tabindex="-1" autocomplete="off" />
+        </div>
 
         <!-- Contact Info Section -->
         <fieldset class="bg-gray-light rounded-2xl p-6 lg:p-8 space-y-5 border border-gray-medium/50">
@@ -229,6 +228,9 @@ import PageLayout from '../../layouts/PageLayout.astro';
             By submitting this form, you confirm the information provided is accurate. All submissions are reviewed by the Bastrop County Republican Party team before being published. We reserve the right to decline events that do not align with our mission.
           </p>
 
+          <p id="event-submit-form-error" class="hidden rounded-lg border border-red-primary/30 bg-red-primary/5 px-4 py-3 text-sm text-red-primary" role="alert"></p>
+          <div id="event-submit-form-turnstile"></div>
+
           <button
             type="submit"
             id="submit-event-btn"
@@ -241,6 +243,7 @@ import PageLayout from '../../layouts/PageLayout.astro';
       </form>
     </div>
   </section>
+  <IntakeFormScript formId="event-submit-form" successPath="/events/submit-success/" />
 </PageLayout>
 
 <style>

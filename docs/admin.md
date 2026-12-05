@@ -18,13 +18,17 @@ Two roles exist in the database: Admin and Precinct chair. Named admin accounts 
 
 The D1 database is `bcrp-admin` (`f8bc8d63-6db4-46b0-ba7c-77b21c23a75c`), bound as `DB`.
 
-The Worker creates the tables itself the first time someone opens `/admin`, `/rsvp`, or the morning job runs. The SQL is in `migrations/0001_admin.sql` and `migrations/0002_user_accounts.sql`. You do not need to run a remote migration.
+The Worker creates the tables itself the first time someone opens `/admin`, `/rsvp`, submits a public event or volunteer form, or the morning job runs. The SQL is in `migrations/0001_admin.sql`, `migrations/0002_user_accounts.sql`, and `migrations/0003_intake.sql`. You do not need to run a remote migration.
+
+Public event submissions are `POST /api/event-request` and land in `event_requests`. Volunteer sign-ups are `POST /api/volunteer-signup`, create a People row, and land in `volunteer_signups`. Both store a hash of the IP address, not the address itself. The contact form is unchanged.
 
 Nothing is hard-deleted. Remove crosses a row out, records who did it and when, and leaves it visible. Restore brings it back. Every create and update writes a revision with the before and after fields.
 
 ## Email
 
-The switch on **Settings** starts off. No reminder, RSVP, coverage, office, or thank-you mail goes out until a chair turns it on.
+The reminder switch on **Settings** starts off. No reminder, RSVP, coverage, office, or thank-you mail goes out until a chair turns it on.
+
+A second switch, **Email admins on new event requests / volunteer sign-ups**, also starts off. When it is on, new public submissions email bastropctygop@gmail.com immediately, and the morning job adds a note for requests still pending and sign-ups still marked New.
 
 The morning job runs at about 8:00 AM Central (13:00 UTC during daylight time, 14:00 UTC during standard time). It sends only when the Chicago clock says 8.
 
