@@ -17,18 +17,19 @@ const SECTIONS = [
     id: "signing-in",
     title: "Signing in",
     html: `
-      <p>There is one shared office password and no username. Everyone who knows that password uses the same login. The password is not written down on this page.</p>
-      <p><strong>Your name</strong> is optional. It is only a label on the change history, so other volunteers can see who added or edited a record. If you leave it blank, the history says Admin. The name is not a separate account.</p>
+      <p>The sign-in page asks for a username and a password. The password is not written down here.</p>
+      <p>If you have a named account, type the username. Capitalization does not matter, and spaces around it are ignored. The password is case-sensitive. Spaces only at the very start or end of the password are removed. The change history uses the display name saved on that account. You do not type a separate name.</p>
+      <p>Leave the username blank to use the shared office password. Then the optional <strong>Your name</strong> field is the label on the change history. If you leave that blank too, the history says Admin.</p>
       <p>After you sign in, you stay signed in for <strong>12 hours</strong>. Then you will need the password again.</p>
-      <p>A wrong password is rejected. After <strong>10 wrong tries from the same network within 15 minutes</strong>, sign-in is locked for the rest of that 15-minute window, even if the next try is correct. Wait and try again. Spaces at the very start or end of the password are ignored, which helps when a phone adds a space.</p>
-      <p>Use <strong>Log out</strong> in the header, or in the ☰ menu, when you are done. That ends the session right away.</p>`,
+      <p>A wrong password is rejected. After <strong>10 wrong tries from the same network within 15 minutes</strong>, sign-in is locked for the rest of that 15-minute window, even if the next try is correct. Wait and try again. An inactive account cannot sign in.</p>
+      <p>Use <strong>Log out</strong> in the header when you are done. That ends the session right away.</p>`,
   },
   {
     id: "menu",
     title: "The menu and the pages",
     html: `
-      <p>The blue header has a link for each main page: Dashboard, Calendar, Office, People, Hours, Coverage, and Settings. Those links are on every signed-in page.</p>
-      <p>The <strong>☰</strong> button opens a short menu. It holds <strong>About</strong> (this page) and <strong>Log out</strong>. Press Escape, or click outside the menu, to close it. New menu items can be added in one list later.</p>
+      <p>The blue header has a link for each main page: Dashboard, Calendar, Office, People, Hours, Coverage, Settings, and Users. Those links are on every signed-in page. <strong>Log out</strong> stays in that header.</p>
+      <p>The <strong>☰</strong> button opens a short menu. Right now it holds only <strong>About</strong> (this page). Press Escape, or click outside the menu, to close it. New menu items can be added in one list later.</p>
       <h3>Dashboard</h3>
       <p>The home page after you sign in. It shows your name and four lists for the period from today through the end of the month that is two months ahead (this month and the next two):</p>
       <ul>
@@ -63,7 +64,9 @@ const SECTIONS = [
       <h3>History</h3>
       <p>There is no separate history page for the whole office. Each person, event, and hours row has a <strong>History</strong> link. It lists every saved version: who made it, when, and what changed, with the old value crossed out and the new value beside it. The dashboard also lists the latest changes.</p>
       <h3>Settings</h3>
-      <p>Settings is where the email switch lives, along with a dry run that previews mail without sending it, and a short note about future precinct-chair logins. The <strong>Email log</strong> link on that page opens the list of messages that were actually sent.</p>`,
+      <p>Settings is where the email switch lives, along with a dry run that previews mail without sending it. The <strong>Email log</strong> link on that page opens the list of messages that were actually sent.</p>
+      <h3>Users</h3>
+      <p>Admins open <strong>Users</strong> from the header. Add a display name, a username, the Admin role, whether the account is active, and a password of at least 4 characters. The password is not shown again. You can reset it, or deactivate the account so it cannot sign in, and reactivate it later. Accounts are not deleted. The shared office login stays on this list and is not given a stored password here. Each account has a History link. That history records the name, username, role, and whether a password was set or changed. It never includes the password itself.</p>`,
   },
   {
     id: "remove-restore",
@@ -158,8 +161,7 @@ const SECTIONS = [
     id: "coming",
     title: "What's coming",
     html: `
-      <p>Individual logins for precinct chairs are planned and are not available yet. Today there is only the shared office password, and that login can see the whole staff area.</p>
-      <p>Settings lists the roles that are ready for later: Admin, which is this shared login, and Precinct chair, which is reserved. A future chair login would belong to one person and would not replace the office password until that work is turned on.</p>`,
+      <p>Named admin accounts are available on the Users page. A separate login for each precinct chair is still planned and is not available yet. The Precinct chair role is reserved for that later step. The shared office password still works when the username is left blank.</p>`,
   },
   {
     id: "tips",
@@ -176,7 +178,7 @@ const SECTIONS = [
       <h3>Which time zone are the dates in?</h3>
       <p>Central time. Enter start and end the way you would say them in Bastrop.</p>
       <h3>Where do I see who changed a record?</h3>
-      <p>Open the record and choose History. The name is the one that person typed at sign-in, or Admin if they left the name blank.</p>
+      <p>Open the record and choose History. A named account is labeled with the display name on that account. The shared password uses the name typed at sign-in, or Admin if that was left blank.</p>
       <h3>Does Remove erase the record?</h3>
       <p>No. It stays crossed out, with who and when, until someone restores it.</p>`,
   },
@@ -186,13 +188,9 @@ const SECTIONS = [
  * @param {{ session: { name: string }, path: string, url: URL }} ctx
  */
 export function aboutPage(ctx) {
-  const toc = `<nav class="toc card" aria-label="On this page"><h2>On this page</h2><ol>${SECTIONS.map(
-    (section) => `<li><a href="#${section.id}">${section.title}</a></li>`,
-  ).join("")}</ol></nav>`;
   const body = `<article class="guide">
     <h1>About the staff area</h1>
     <p class="meta">A guide for county party volunteers. Signed in as ${esc(ctx.session.name)}.</p>
-    ${toc}
     ${SECTIONS.map(
       (section) => `<section class="card" id="${section.id}"><h2>${section.title}</h2>${section.html}</section>`,
     ).join("")}

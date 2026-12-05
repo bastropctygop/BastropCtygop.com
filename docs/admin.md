@@ -6,19 +6,19 @@ A small **Staff Login** link in the site footer points here. The pages send `noi
 
 ## Sign in
 
-There is one shared office password and no username. The optional name on the login form is stored on the change history. If it is blank, edits are labeled Admin.
+Leave the username blank to use the shared office password (`ADMIN_PASSWORD`). The optional name on that sign-in is stored on the change history. If it is blank, those edits are labeled Admin. A username signs in as that account. The account’s display name is stored on the history, and the password is a PBKDF2 hash on the user row, not the shared secret.
 
-The password is `ADMIN_PASSWORD` and the cookie signature key is `ADMIN_SESSION_SECRET`. Both are Worker secrets. They are not in git. A wrong password is limited to 10 failures per IP per 15 minutes.
+The cookie signature key is `ADMIN_SESSION_SECRET`. Both secrets are set with `wrangler secret put`. They are not in git. A wrong password is limited to 10 failures per IP per 15 minutes.
 
 The session cookie is HttpOnly, SameSite=Strict, and lasts 12 hours. It is marked Secure on HTTPS. Local `http://127.0.0.1` omits Secure so a browser on the dev server will keep the cookie.
 
-Two roles exist in the database: Admin (the shared login) and Precinct chair (reserved). A later per-chair login can be a row in `users` with `login_kind = individual`, a `password_hash`, and a link to a person. That login is not built yet.
+Two roles exist in the database: Admin and Precinct chair. Named admin accounts are created on `/admin/users`. A precinct-chair login is still reserved. The shared office login remains the row `shared-admin`.
 
 ## Database
 
 The D1 database is `bcrp-admin` (`f8bc8d63-6db4-46b0-ba7c-77b21c23a75c`), bound as `DB`.
 
-The Worker creates the tables itself the first time someone opens `/admin`, `/rsvp`, or the morning job runs. The same SQL is in `migrations/0001_admin.sql`. You do not need to run a remote migration.
+The Worker creates the tables itself the first time someone opens `/admin`, `/rsvp`, or the morning job runs. The SQL is in `migrations/0001_admin.sql` and `migrations/0002_user_accounts.sql`. You do not need to run a remote migration.
 
 Nothing is hard-deleted. Remove crosses a row out, records who did it and when, and leaves it visible. Restore brings it back. Every create and update writes a revision with the before and after fields.
 

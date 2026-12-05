@@ -216,13 +216,17 @@ export async function readSession(request, env, db) {
   if (data.exp * 1000 < now) return null;
   if (data.exp * 1000 - now > SESSION_SECONDS * 1000 + 60_000) return null;
   const user = await db
-    .prepare("SELECT id, role_id, person_id, active FROM users WHERE id = ? AND active = 1")
+    .prepare("SELECT id, display_name, role_id, person_id, active, login_kind FROM users WHERE id = ? AND active = 1")
     .bind(data.u)
     .first();
   if (!user) return null;
+  const namedAccount = user.login_kind !== "shared";
+  const name = namedAccount
+    ? singleLine(user.display_name, 80) || "Admin"
+    : singleLine(data.n, 80) || "Admin";
   return {
     userId: String(user.id),
-    name: singleLine(data.n, 80) || "Admin",
+    name,
     roleId: String(user.role_id),
     personId: user.person_id ? String(user.person_id) : null,
   };

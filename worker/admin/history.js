@@ -2,7 +2,7 @@ import { getSignup, getSlot, listRevisions } from "./data.js";
 import { esc, kindLabel, notFound, page, responseLabel, roleLabel } from "./html.js";
 import { formatStamp } from "./time.js";
 
-const TYPES = new Set(["people", "events", "slots", "signups", "invites", "hours", "settings"]);
+const TYPES = new Set(["people", "events", "slots", "signups", "invites", "hours", "settings", "users"]);
 const SKIP = new Set(["updated_at", "created_at"]);
 const LABELS = {
   name: "Name",
@@ -35,6 +35,11 @@ const LABELS = {
   auto: "Filled in automatically",
   value: "Value",
   key: "Setting",
+  display_name: "Display name",
+  username: "Username",
+  role_id: "Role",
+  login_kind: "Login",
+  password_status: "Password",
 };
 
 /**
@@ -98,6 +103,7 @@ export async function historyPage(ctx, type, id) {
   else if (type === "events") back = `/admin/events/${id}`;
   else if (type === "hours") back = `/admin/hours/${id}`;
   else if (type === "settings") back = "/admin/settings";
+  else if (type === "users") back = "/admin/users";
   else if (type === "slots") {
     const slot = await getSlot(ctx.db, id);
     if (slot) back = `/admin/events/${slot.event_id}`;

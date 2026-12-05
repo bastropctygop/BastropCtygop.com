@@ -22,10 +22,13 @@ import { historyPage } from "./history.js";
 import { hoursOne, hoursPage } from "./hours.js";
 import { field, page, problem, submit } from "./html.js";
 import { formText, isUuid, jsonResponse, readForm, redirect } from "./http.js";
+import { verifyPassword } from "./passwords.js";
+import { findUserByUsername } from "./data.js";
 import { peopleCreate, peopleList, peopleOne } from "./people.js";
 import { rsvpPage } from "./rsvp.js";
 import { ensureSchema } from "./schema.js";
 import { notificationsPage, settingsPage } from "./settings.js";
+import { userOne, usersPage } from "./users.js";
 import { runNotifications } from "./notify.js";
 import { chicagoParts, isDay } from "./time.js";
 
@@ -96,10 +99,11 @@ function methodNotAllowed(path) {
 function loginPage(url) {
   const body = `<div class="card login-card">
     <h1>Staff login</h1>
-    <p class="meta">Use the shared office password. Your name is only used to label edits in the change history.</p>
+    <p class="meta">Sign in with your username, or leave it blank to use the shared office password.</p>
     <form method="post" action="/admin/login">
+      ${field({ label: "Username (leave blank to use the shared staff password)", name: "username", maxlength: 64, autocomplete: "username" })}
       ${field({ label: "Password", name: "password", type: "password", required: true, autocomplete: "current-password" })}
-      ${field({ label: "Your name", name: "name", maxlength: 80, autocomplete: "name", help: "Optional. Leave this blank to record edits as Admin." })}
+      ${field({ label: "Your name", name: "name", maxlength: 80, autocomplete: "name", help: "Only used for the shared password. Leave it blank to record those edits as Admin. A named account uses the name saved on that account." })}
       ${submit("Sign in")}
     </form>
   </div>`;
@@ -123,19 +127,51 @@ async function handleLogin(request, env, url, db) {
     return loginPage(new URL("/admin?notice=unavailable", url));
   }
   const form = await readForm(request);
+  const username = formText(form, "username", 64).trim();
   const password = typeof form.get("password") === "string" ? String(form.get("password")).trim().slice(0, 1000) : "";
-  const name = formText(form, "name", 80) || "Admin";
-  if (!(await passwordsMatch(password, String(env.ADMIN_PASSWORD)))) {
+  const signedIn = username
+    ? await namedLogin(db, username, password)
+    : await sharedLogin(env, password, formText(form, "name", 80) || "Admin");
+  if (!signedIn) {
     await recordLoginFailure(db, ip);
     console.error(JSON.stringify({ message: "admin login failed" }));
     return redirect("/admin?notice=bad_login");
   }
-  const cookie = await sessionCookie(
-    String(env.ADMIN_SESSION_SECRET),
-    { userId: SHARED_USER_ID, name },
-    cookieSecure(url),
-  );
+  const cookie = await sessionCookie(String(env.ADMIN_SESSION_SECRET), signedIn, cookieSecure(url));
   return redirect("/admin/dashboard", { "Set-Cookie": cookie });
+}
+
+/**
+ * @param {D1Database} db
+ * @param {string} username
+ * @param {string} password
+ */
+async function namedLogin(db, username, password) {
+  const user = await findUserByUsername(db, username);
+  const matches = await verifyPassword(password, user || {});
+  if (!user || !user.active || user.login_kind === "shared" || !matches) return null;
+  return {
+    userId: String(user.id),
+    name: formTextName(user.display_name),
+  };
+}
+
+/**
+ * @param {string} value
+ */
+function formTextName(value) {
+  const name = String(value || "").replace(/[\u0000\r\n]/g, " ").trim().slice(0, 80);
+  return name || "Admin";
+}
+
+/**
+ * @param {{ ADMIN_PASSWORD?: string }} env
+ * @param {string} password
+ * @param {string} name
+ */
+async function sharedLogin(env, password, name) {
+  if (!(await passwordsMatch(password, String(env.ADMIN_PASSWORD || "")))) return null;
+  return { userId: SHARED_USER_ID, name };
 }
 
 /**
@@ -220,6 +256,9 @@ async function dispatch(ctx) {
   if (path === "/admin/hours") return hoursPage(ctx);
   match = path.match(new RegExp(`^/admin/hours/${UUID}$`, "i"));
   if (match) return hoursOne(ctx, match[1]);
+  if (path === "/admin/users") return usersPage(ctx);
+  match = path.match(new RegExp(`^/admin/users/${UUID}$`, "i"));
+  if (match && request.method === "POST") return userOne(ctx, match[1]);
   if (path === "/admin/settings") return settingsPage(ctx);
   if (path === "/admin/notifications") {
     if (request.method !== "GET") return methodNotAllowed(path);

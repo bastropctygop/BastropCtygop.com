@@ -72,7 +72,7 @@ export async function settingsPage(ctx) {
     </div>
     <div class="card">
       <h2>Roles</h2>
-      <p class="help">Per-chair logins are not turned on. The tables are ready for them: a future chair would be a user with the Precinct chair role, linked to a person.</p>
+      <p class="help">Named admin accounts are created on the Users page. A precinct-chair login is still reserved for later.</p>
       <table class="stack"><thead><tr><th>Role</th><th>What it is for</th></tr></thead><tbody>
         ${roles.map((role) => `<tr><td data-label="Role">${esc(role.name)}</td><td data-label="What it is for">${esc(role.description)}</td></tr>`).join("")}
       </tbody></table>

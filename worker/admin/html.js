@@ -57,6 +57,7 @@ const NAV = [
   ["/admin/hours", "Hours"],
   ["/admin/coverage", "Coverage"],
   ["/admin/settings", "Settings"],
+  ["/admin/users", "Users"],
 ];
 
 /**
@@ -66,7 +67,6 @@ const NAV = [
  */
 const MENU = [
   { href: "/admin/about", label: "About" },
-  { action: "/admin/logout", label: "Log out" },
 ];
 
 const BASE_CSP =
@@ -271,7 +271,7 @@ export function layout(opts) {
           const on = path === href || path.startsWith(`${href}/`);
           return `<a href="${href}"${on ? ' aria-current="page"' : ""}>${label}</a>`;
         }).join("")}</nav>
-        ${staffMenu(path)}
+        ${staffMenu(path, opts.session.roleId)}
         <form method="post" action="/admin/logout" class="logout">${hidden("_action", "logout")}<button type="submit">Log out</button></form>`
       : `<a class="site-link" href="/">Back to the website</a>`;
   const script = opts.session && !opts.publicPage
@@ -388,9 +388,10 @@ export function layout(opts) {
 
 /**
  * @param {string} path
+ * @param {string} [roleId]
  */
-function staffMenu(path) {
-  const items = MENU.map((item) => {
+function staffMenu(path, roleId) {
+  const items = MENU.filter((item) => !item.admin || roleId === "admin").map((item) => {
     if (item.action) {
       return `<form method="post" action="${esc(item.action)}">${hidden("_action", "logout")}<button type="submit">${esc(item.label)}</button></form>`;
     }
