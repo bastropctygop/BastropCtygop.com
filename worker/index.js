@@ -11,7 +11,7 @@ import { handleAdminRequest } from "./admin/router.js";
 import { handleScheduled } from "./admin/notify.js";
 import { handleContact } from "./contact.js";
 import { handleIntake } from "./intake.js";
-import { handlePublicEvents } from "./public-events.js";
+import { handlePublicEvents, patchEventYearLinks } from "./public-events.js";
 
 const PROXY_PATH = "/api/rss-proxy";
 const CONTACT_PATH = "/api/contact";
@@ -43,8 +43,12 @@ export default {
       return json({ error: "Not found" }, 404);
     }
 
-    if (path === "/" || path === "/events" || path.startsWith("/events/approved/")) {
+    if (isCalendarPath(path)) {
       return handlePublicEvents(request, env, path);
+    }
+
+    if (isSitePage(path)) {
+      return patchEventYearLinks(request, env, path);
     }
 
     return env.ASSETS.fetch(request);
@@ -59,6 +63,21 @@ export default {
     return handleScheduled(controller, env);
   },
 };
+
+/**
+ * @param {string} path
+ */
+function isCalendarPath(path) {
+  return path === "/" || path === "/events" || path.startsWith("/events/approved/") || /^\/events\/(?:19|20)\d{2}$/.test(path);
+}
+
+/**
+ * HTML pages whose header and footer include the year links.
+ * @param {string} path
+ */
+function isSitePage(path) {
+  return !path.includes(".") && !path.startsWith("/api") && !path.startsWith("/admin") && path !== "/rsvp" && !path.startsWith("/rsvp/");
+}
 
 /**
  * @param {string} path

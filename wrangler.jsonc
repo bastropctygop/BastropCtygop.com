@@ -8,7 +8,29 @@
     "binding": "ASSETS",
     // API routes, the staff area, and RSVP links are not files in dist.
     // Other paths stay static assets.
-    "run_worker_first": ["/", "/events", "/events/", "/events/approved", "/events/approved/*", "/api/*", "/admin", "/admin/*", "/rsvp", "/rsvp/*"]
+    "run_worker_first": [
+      "/",
+      "/events",
+      "/events/*",
+      "/about/*",
+      "/news",
+      "/news/*",
+      "/resources",
+      "/resources/*",
+      "/contact",
+      "/contact/",
+      "/donate",
+      "/donate/",
+      "/newsletter",
+      "/newsletter/",
+      "/vote",
+      "/vote/",
+      "/api/*",
+      "/admin",
+      "/admin/*",
+      "/rsvp",
+      "/rsvp/*"
+    ]
   },
   // Local `wrangler dev` uses a local D1 file. Production uses database_id.
   // The Worker creates tables itself; do not require a remote migration.

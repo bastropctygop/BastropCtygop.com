@@ -16,8 +16,7 @@ const navItems = [
     href: '/events/',
     children: [
       { label: 'Calendar', href: '/events/' },
-      { label: '2026 Events', href: '/events/2026/' },
-      { label: '2025 Events', href: '/events/2025/' },
+      { yearLinks: true },
       { label: 'Monthly Meetings', href: '/events/monthly-meetings/' },
     ],
   },
@@ -104,6 +103,9 @@ function isActive(href: string): boolean {
               <div class="absolute left-0 top-full pt-2 invisible group-hover:visible opacity-0 group-hover:opacity-100 transition-all duration-200 z-50">
                 <div class="bg-white rounded-lg shadow-xl border border-gray-100 py-2 min-w-[220px]">
                   {item.children.map((child) => (
+                    child.yearLinks ? (
+                      <span class="contents" set:html={'<!--EVENT_YEARS_DESKTOP_START--><a href="/events/2026/" class="block px-4 py-2 text-sm transition-colors duration-150 text-text-muted hover:text-navy hover:bg-gray-50">2026 Events</a><a href="/events/2025/" class="block px-4 py-2 text-sm transition-colors duration-150 text-text-muted hover:text-navy hover:bg-gray-50">2025 Events</a><!--EVENT_YEARS_DESKTOP_END-->'} />
+                    ) : (
                     <a
                       href={child.href}
                       class={`block px-4 py-2 text-sm transition-colors duration-150 ${
@@ -120,6 +122,7 @@ function isActive(href: string): boolean {
                         </svg>
                       )}
                     </a>
+                    )
                   ))}
                 </div>
               </div>
@@ -175,6 +178,9 @@ function isActive(href: string): boolean {
           {item.children && (
             <div class="pl-4 space-y-0.5 mt-1 border-l-2 border-gray-100 ml-4">
               {item.children.map((child) => (
+                child.yearLinks ? (
+                  <span class="contents" set:html={'<!--EVENT_YEARS_MOBILE_START--><a href="/events/2026/" class="block px-4 py-2 text-sm rounded-md transition-colors text-text-muted hover:text-navy hover:bg-gray-50">2026 Events</a><a href="/events/2025/" class="block px-4 py-2 text-sm rounded-md transition-colors text-text-muted hover:text-navy hover:bg-gray-50">2025 Events</a><!--EVENT_YEARS_MOBILE_END-->'} />
+                ) : (
                 <a
                   href={child.href}
                   class={`block px-4 py-2 text-sm rounded-md transition-colors ${
@@ -186,6 +192,7 @@ function isActive(href: string): boolean {
                 >
                   {child.label}
                 </a>
+                )
               ))}
             </div>
           )}
