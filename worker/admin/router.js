@@ -21,6 +21,7 @@ import { eventCreate, eventOne, inviteOne, signupOne, slotOne } from "./events.j
 import { historyPage } from "./history.js";
 import { hoursOne, hoursPage } from "./hours.js";
 import { field, page, problem, submit } from "./html.js";
+import { hasRole } from "./roles.js";
 import { formText, isUuid, jsonResponse, readForm, redirect } from "./http.js";
 import { verifyPassword } from "./passwords.js";
 import { findUserByUsername } from "./data.js";
@@ -93,12 +94,37 @@ export async function handleAdminRequest(request, env) {
  * @param {string} path
  * @param {string} method
  */
+/**
+ * Access is the union of every role on the account. Admin covers all of it.
+ * @param {{ roleId?: string, roleIds?: string[] }} session
+ * @param {string} path
+ * @param {string} method
+ */
+function staffAllowed(session, path, method) {
+  if (hasRole(session, "admin")) return true;
+  if (hasRole(session, "event_coordinator") && coordinatorAllowed(path, method)) return true;
+  if (hasRole(session, "precinct_chair") && chairAllowed(path, method)) return true;
+  return false;
+}
+
+/**
+ * Day-to-day pages for a precinct-chair login. Users, settings, and event-request approval stay off this list.
+ * @param {string} path
+ * @param {string} method
+ */
+function chairAllowed(path, method) {
+  if (method === "GET" && (path === "/admin/dashboard" || path === "/admin/calendar" || path === "/admin/people")) return true;
+  if (method === "GET" && /^\/admin\/people\/[0-9a-f-]{36}$/i.test(path)) return true;
+  if (/^\/admin\/events\/[0-9a-f-]{36}$/i.test(path) && (method === "GET" || method === "POST")) return true;
+  return false;
+}
+
 function coordinatorAllowed(path, method) {
   if (method === "GET" && (path === "/admin/dashboard" || path === "/admin/calendar" || path === "/admin/about" || path === "/admin/requests" || path === "/admin/events")) {
     return true;
   }
   if (/^\/admin\/requests\/[0-9a-f-]{36}$/i.test(path)) return method === "GET" || method === "POST";
-  if (method === "GET" && /^\/admin\/events\/[0-9a-f-]{36}$/i.test(path)) return true;
+  if (/^\/admin\/events\/[0-9a-f-]{36}$/i.test(path) && (method === "GET" || method === "POST")) return true;
   if (method === "GET" && /^\/admin\/history\/(event_requests|events)\/[A-Za-z0-9_-]{1,80}$/.test(path)) return true;
   return false;
 }
@@ -203,10 +229,10 @@ function handleLogout(url) {
  */
 async function handleApi(ctx) {
   if (ctx.path === "/api/admin/session" && ctx.request.method === "GET") {
-    return jsonResponse({ ok: true, name: ctx.session.name, role: ctx.session.roleId });
+    return jsonResponse({ ok: true, name: ctx.session.name, role: ctx.session.roleId, roles: ctx.session.roleIds || [ctx.session.roleId] });
   }
   if (ctx.path === "/api/admin/notifications/dry-run" && ctx.request.method === "POST") {
-    if (ctx.session.roleId !== "admin") return jsonResponse({ ok: false, error: "Forbidden." }, 403);
+    if (!hasRole(ctx.session, "admin")) return jsonResponse({ ok: false, error: "Forbidden." }, 403);
     const form = await readForm(ctx.request);
     const requested = formText(form, "today", 10);
     const today = isDay(requested) ? requested : chicagoParts().day;
@@ -240,13 +266,13 @@ async function handleApi(ctx) {
  */
 async function dispatch(ctx) {
   const { path, request } = ctx;
-  if (ctx.session.roleId === "event_coordinator" && !coordinatorAllowed(path, request.method)) {
+  if (!staffAllowed(ctx.session, path, request.method)) {
     return page({
       title: "Not available",
       session: ctx.session,
       path,
       status: 403,
-      body: `<div class="card"><h1>Not available</h1><p>Event coordinators can use the dashboard, the calendar, and Event Requests. Users and settings stay with an admin.</p></div>`,
+      body: `<div class="card"><h1>Not available</h1><p>That page is not included in this account's roles. An Admin can open every page. An Event Coordinator can use the dashboard, the calendar, and Event Requests.</p></div>`,
     });
   }
   let match;

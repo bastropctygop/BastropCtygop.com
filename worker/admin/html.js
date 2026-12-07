@@ -2,6 +2,7 @@
  * Server-rendered staff pages. Colors match the public site.
  */
 import { htmlResponse } from "./http.js";
+import { hasRole } from "./roles.js";
 
 export const PERSON_ROLES = [
   ["precinct_chair", "Precinct chair"],
@@ -30,6 +31,8 @@ const NOTICES = {
   struck: "Removed. It will stay visible, crossed out, and can be restored.",
   restored: "Restored.",
   signed_up: "Signed up.",
+  signup_cancelled: "Your sign-up was cancelled.",
+  signup_removed: "That sign-up was removed.",
   already: "That person is already signed up.",
   invited: "Invitation saved.",
   minutes: "Minutes saved.",
@@ -220,16 +223,43 @@ export function empty(text) {
 }
 
 const COORDINATOR_NAV = new Set(["/admin/dashboard", "/admin/calendar", "/admin/requests", "/admin/about"]);
+const CHAIR_NAV = new Set(["/admin/dashboard", "/admin/calendar", "/admin/people"]);
 
 /**
- * Event coordinators see the dashboard, calendar, event requests, and this guide.
- * @param {{ roleId?: string } | null | undefined} session
+ * Links are the union of the signed-in account's roles. Admin sees every page.
+ * @param {{ roleId?: string, roleIds?: string[] } | null | undefined} session
  */
 export function navItems(session) {
-  if (session?.roleId === "event_coordinator") {
-    return NAV.filter(([href]) => COORDINATOR_NAV.has(href));
+  if (!session || hasRole(session, "admin")) return NAV;
+  const allow = new Set();
+  if (hasRole(session, "event_coordinator")) {
+    for (const href of COORDINATOR_NAV) allow.add(href);
   }
-  return NAV;
+  if (hasRole(session, "precinct_chair")) {
+    for (const href of CHAIR_NAV) allow.add(href);
+  }
+  if (!allow.size) return [];
+  return NAV.filter(([href]) => allow.has(href));
+}
+
+/**
+ * @param {string} roleId
+ */
+export function accountRoleLabel(roleId) {
+  if (roleId === "admin") return "Admin";
+  if (roleId === "event_coordinator") return "Event coordinator";
+  if (roleId === "precinct_chair") return "Precinct chair";
+  return roleLabel(roleId);
+}
+
+/**
+ * @param {string[] | string | null | undefined} roleIds
+ */
+export function roleBadges(roleIds) {
+  const list = Array.isArray(roleIds)
+    ? roleIds
+    : String(roleIds || "").split(",").map((item) => item.trim()).filter(Boolean);
+  return list.map((roleId) => `<span class="badge">${esc(accountRoleLabel(roleId))}</span>`).join(" ");
 }
 
 /**
@@ -315,6 +345,8 @@ export function layout(opts) {
     .cal-day.today { outline: 2px solid #0D3B66; }
     .cal-num { font-size: 0.75rem; font-weight: 700; color: #4A4A4A; }
     .cal-event { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; color: #0D3B66; background: #F5F5F5; border-left: 3px solid #B72436; padding: 0.1rem 0.25rem; margin-top: 0.15rem; border-radius: 0.2rem; font-size: 0.72rem; }
+    .cal-signup { display: flex; flex-wrap: wrap; gap: 0.15rem; margin-top: 0.15rem; }
+    .cal-signup button { min-height: 28px; padding: 0.1rem 0.35rem; font-size: 0.68rem; }
     .cal-event.meeting { border-left-color: #0D3B66; }
     .cal-event.shift { border-left-color: #F2B705; }
     .login-card { max-width: 28rem; margin: 1.5rem auto; }

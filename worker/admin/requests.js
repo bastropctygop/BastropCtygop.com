@@ -9,6 +9,7 @@ import {
 import { empty, esc, field, hidden, page, removeControl, removedNote, submit } from "./html.js";
 import { formBlock, formText, isUuid, readForm, redirect } from "./http.js";
 import { sendTransactionalEmail } from "./mail.js";
+import { hasRole } from "./roles.js";
 import { formatStamp } from "./time.js";
 
 const CALENDAR_URL = "https://www.bastropctygop.com/events/";
@@ -61,10 +62,10 @@ export async function requestAction(ctx, id) {
   }
   if (action === "decline") await declineEventRequest(ctx.db, actor, id, formBlock(form, "decline_reason", 1000));
   else if (action === "strike") {
-    if (ctx.session.roleId !== "admin") return redirect(`/admin/requests?notice=forbidden#${id}`);
+    if (!hasRole(ctx.session, "admin")) return redirect(`/admin/requests?notice=forbidden#${id}`);
     await strikeEventRequest(ctx.db, actor, id);
   } else if (action === "restore") {
-    if (ctx.session.roleId !== "admin") return redirect(`/admin/requests?notice=forbidden#${id}`);
+    if (!hasRole(ctx.session, "admin")) return redirect(`/admin/requests?notice=forbidden#${id}`);
     await restoreEventRequest(ctx.db, actor, id);
   }
   const notice = action === "strike" ? "struck" : action === "restore" ? "restored" : "saved";

@@ -11,6 +11,7 @@ import { handleAdminRequest } from "./admin/router.js";
 import { handleScheduled } from "./admin/notify.js";
 import { handleContact } from "./contact.js";
 import { handleIntake } from "./intake.js";
+import { handlePublicEvents } from "./public-events.js";
 
 const PROXY_PATH = "/api/rss-proxy";
 const CONTACT_PATH = "/api/contact";
@@ -40,6 +41,10 @@ export default {
 
     if (path.startsWith("/api/")) {
       return json({ error: "Not found" }, 404);
+    }
+
+    if (path === "/" || path === "/events" || path.startsWith("/events/approved/")) {
+      return handlePublicEvents(request, env, path);
     }
 
     return env.ASSETS.fetch(request);

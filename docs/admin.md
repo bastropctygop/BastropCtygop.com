@@ -12,7 +12,7 @@ The cookie signature key is `ADMIN_SESSION_SECRET`. Both secrets are set with `w
 
 The session cookie is HttpOnly, SameSite=Strict, and lasts 12 hours. It is marked Secure on HTTPS. Local `http://127.0.0.1` omits Secure so a browser on the dev server will keep the cookie.
 
-Two roles exist in the database: Admin and Precinct chair. Named admin accounts are created on `/admin/users`. A precinct-chair login is still reserved. The shared office login remains the row `shared-admin`.
+Account roles are Admin, Event Coordinator, and Precinct chair. A login can hold more than one at the same time. Admin can do every task. Event Coordinator can review event requests. A person with both can do everything. The shared office login remains the row `shared-admin` and stays an Admin.
 
 ## Database
 

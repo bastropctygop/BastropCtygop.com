@@ -15,10 +15,14 @@ import {
   listSignupsForEvent,
   listSlotsForEvent,
   logNotification,
+  cancelMyEventSignup,
+  listEventAttendance,
+  removeEventSignup,
   restoreEvent,
   restoreInvite,
   restoreSlot,
   saveMinutes,
+  signUpForEvent,
   setInviteResponse,
   setSignupStruck,
   strikeEvent,
@@ -45,6 +49,7 @@ import {
   submit,
 } from "./html.js";
 import { formBlock, formList, formText, isUuid, readForm, redirect } from "./http.js";
+import { hasRole } from "./roles.js";
 import { formatRange, formatStamp, isLocalDateTime } from "./time.js";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -199,6 +204,24 @@ export async function eventOne(ctx, id) {
   if (ctx.request.method === "POST") {
     const form = await readForm(ctx.request);
     const action = formText(form, "_action", 40);
+    const back = safeEventReturn(formText(form, "return", 80), id);
+    if (action === "self-signup") {
+      if (!event.struck) await signUpForEvent(ctx.db, id, ctx.session.userId);
+      return redirect(`${back}${back.includes("?") ? "&" : "?"}notice=${event.struck ? "forbidden" : "signed_up"}`);
+    }
+    if (action === "self-cancel") {
+      await cancelMyEventSignup(ctx.db, id, ctx.session.userId, ctx.session.name);
+      return redirect(`${back}${back.includes("?") ? "&" : "?"}notice=signup_cancelled`);
+    }
+    if (action === "remove-attendance") {
+      if (!hasRole(ctx.session, "admin") && !hasRole(ctx.session, "event_coordinator")) {
+        return redirect(`/admin/events/${id}?notice=forbidden`);
+      }
+      const signupId = formText(form, "signup_id", 40);
+      if (isUuid(signupId)) await removeEventSignup(ctx.db, signupId, ctx.session.name);
+      return redirect(`/admin/events/${id}?notice=signup_removed`);
+    }
+    if (!hasRole(ctx.session, "admin")) return redirect(`/admin/events/${id}?notice=forbidden`);
     if (action === "strike") {
       await strikeEvent(ctx.db, actor, id);
       return redirect(`/admin/events/${id}?notice=struck`);
@@ -420,7 +443,54 @@ async function emailInvites(ctx, event) {
  * @param {number} status
  * @param {{ slotError?: string, signupError?: string, inviteError?: string }} [extra]
  */
+/**
+ * @param {string} value
+ * @param {string} eventId
+ */
+function safeEventReturn(value, eventId) {
+  if (value === "/admin/calendar" || value.startsWith("/admin/calendar?")) return value.split("#")[0];
+  return `/admin/events/${eventId}`;
+}
+
+/**
+ * @param {{ db: D1Database, session: any }} ctx
+ * @param {{ id: string, struck?: number }} event
+ */
+async function attendanceBlock(ctx, event) {
+  const rows = await listEventAttendance(ctx.db, event.id);
+  const canRemove = hasRole(ctx.session, "admin") || hasRole(ctx.session, "event_coordinator");
+  const list = rows.length
+    ? `<ul>${rows.map((row) => `<li>${esc(row.display_name)} <span class="meta">${esc(formatStamp(row.created_at))}</span>
+        ${canRemove ? `<form method="post" action="/admin/events/${esc(event.id)}">${hidden("_action", "remove-attendance")}${hidden("signup_id", row.id)}${submit("Remove", "quiet")}</form>` : ""}
+      </li>`).join("")}</ul>`
+    : empty("Nobody has signed up yet.");
+  const buttons = event.struck
+    ? ""
+    : `<div class="actions">
+        <form method="post" action="/admin/events/${esc(event.id)}">${hidden("_action", "self-signup")}${submit("Sign me up")}</form>
+        <form method="post" action="/admin/events/${esc(event.id)}">${hidden("_action", "self-cancel")}${submit("Cancel my sign-up", "secondary")}</form>
+      </div>`;
+  return `<section class="card"><h2>Signed up</h2>${list}${buttons}</section>`;
+}
+
 async function renderEvent(ctx, event, errors, status, extra = {}) {
+  if (!hasRole(ctx.session, "admin")) {
+    const attendance = await attendanceBlock(ctx, event);
+    const body = `
+      <p class="meta">${esc(kindLabel(event.kind))} · ${esc(formatRange(event.starts_at, event.ends_at))}</p>
+      <h1 class="${event.struck ? "struck" : ""}">${esc(event.title)}</h1>
+      ${event.location ? `<p>${esc(event.location)}</p>` : ""}
+      ${event.description ? `<p>${esc(event.description)}</p>` : ""}
+      ${attendance}`;
+    return page({
+      title: event.title,
+      session: ctx.session,
+      path: ctx.path,
+      notice: ctx.url.searchParams.get("notice"),
+      status,
+      body,
+    });
+  }
   const [people, slots, signups, invites] = await Promise.all([
     listPeople(ctx.db),
     listSlotsForEvent(ctx.db, event.id),
@@ -519,9 +589,11 @@ async function renderEvent(ctx, event, errors, status, extra = {}) {
     </section>`;
   }
 
+  const attendance = await attendanceBlock(ctx, event);
   const body = `
     <p class="meta">${esc(kindLabel(event.kind))} · ${esc(formatRange(event.starts_at, event.ends_at))}</p>
     <h1 class="${event.struck ? "struck" : ""}">${esc(event.title)}</h1>
+    ${attendance}
     <p class="actions"><a href="/admin/history/events/${esc(event.id)}">History</a> <a href="/admin/coverage">Coverage</a> ${strike}</p>
     ${event.struck ? removedNote(event.struck_by, event.struck_at ? formatStamp(event.struck_at) : "") : ""}
     <div class="card">${coverage}${eventFields(event, errors, people, `/admin/events/${event.id}`, false)}</div>

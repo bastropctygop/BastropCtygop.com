@@ -1,5 +1,6 @@
 # build output
 dist/
+public/events-index.json
 # generated types
 .astro/
 

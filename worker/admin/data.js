@@ -3,6 +3,7 @@
  * Struck rows stay in the database.
  */
 import { revisionStatement } from "./revisions.js";
+import { primaryRole, sortRoles } from "./roles.js";
 import { chicagoParts, durationHours, roundHours } from "./time.js";
 
 const PERSON_KEYS = [
@@ -76,8 +77,15 @@ export function listPeople(db) {
     `SELECT p.*, s.id AS signup_id, s.status AS signup_status, s.struck AS signup_struck,
         EXISTS(
           SELECT 1 FROM users u
-          WHERE u.person_id = p.id AND u.role_id = 'event_coordinator' AND u.active = 1
-        ) AS coordinator_account
+          JOIN user_roles ur ON ur.user_id = u.id
+          WHERE u.person_id = p.id AND ur.role_id = 'event_coordinator' AND u.active = 1
+        ) AS coordinator_account,
+        (
+          SELECT group_concat(ur.role_id, ',')
+          FROM user_roles ur
+          JOIN users u ON u.id = ur.user_id
+          WHERE u.person_id = p.id AND u.active = 1
+        ) AS account_roles
      FROM people p
      LEFT JOIN volunteer_signups s ON s.person_id = p.id
      ORDER BY p.struck ASC,
@@ -167,6 +175,85 @@ export async function updatePerson(db, actor, id, fields) {
     revisionStatement(db, { entityType: "people", entityId: id, action: "update", actor, before, after }),
   ]);
   return after;
+}
+
+export function listEventAttendance(db, eventId) {
+  return all(
+    db,
+    `SELECT s.id, s.event_id, s.user_id, s.created_at, u.display_name
+     FROM event_signups s
+     JOIN users u ON u.id = s.user_id
+     WHERE s.event_id = ? AND s.struck = 0
+     ORDER BY s.created_at ASC, u.display_name COLLATE NOCASE ASC`,
+    [eventId],
+  );
+}
+
+export function listMyEventSignups(db, userId) {
+  return all(
+    db,
+    "SELECT event_id FROM event_signups WHERE user_id = ? AND struck = 0",
+    [userId],
+  );
+}
+
+/**
+ * @param {D1Database} db
+ * @param {string} eventId
+ * @param {string} userId
+ */
+export async function signUpForEvent(db, eventId, userId) {
+  const active = await first(
+    db,
+    "SELECT id FROM event_signups WHERE event_id = ? AND user_id = ? AND struck = 0",
+    [eventId, userId],
+  );
+  if (active) return { ok: true, already: true };
+  const struck = await first(
+    db,
+    "SELECT id FROM event_signups WHERE event_id = ? AND user_id = ? AND struck = 1 ORDER BY created_at DESC",
+    [eventId, userId],
+  );
+  const now = new Date().toISOString();
+  if (struck) {
+    await db.prepare(
+      "UPDATE event_signups SET struck = 0, struck_at = NULL, struck_by = NULL, created_at = ? WHERE id = ?",
+    ).bind(now, struck.id).run();
+    return { ok: true, already: false };
+  }
+  await db.prepare(
+    "INSERT INTO event_signups (id, event_id, user_id, created_at, struck) VALUES (?, ?, ?, ?, 0)",
+  ).bind(crypto.randomUUID(), eventId, userId, now).run();
+  return { ok: true, already: false };
+}
+
+/**
+ * @param {D1Database} db
+ * @param {string} eventId
+ * @param {string} userId
+ * @param {string} by
+ */
+export async function cancelMyEventSignup(db, eventId, userId, by) {
+  const now = new Date().toISOString();
+  const result = await db.prepare(
+    `UPDATE event_signups
+     SET struck = 1, struck_at = ?, struck_by = ?
+     WHERE event_id = ? AND user_id = ? AND struck = 0`,
+  ).bind(now, by, eventId, userId).run();
+  return Number(result.meta?.changes || 0) > 0;
+}
+
+/**
+ * @param {D1Database} db
+ * @param {string} signupId
+ * @param {string} by
+ */
+export async function removeEventSignup(db, signupId, by) {
+  const now = new Date().toISOString();
+  const result = await db.prepare(
+    "UPDATE event_signups SET struck = 1, struck_at = ?, struck_by = ? WHERE id = ? AND struck = 0",
+  ).bind(now, by, signupId).run();
+  return Number(result.meta?.changes || 0) > 0;
 }
 
 export function listEventsBetween(db, startLocal, endLocal) {
@@ -973,14 +1060,23 @@ export function listRoles(db) {
   return all(db, "SELECT id, name, description FROM roles ORDER BY name");
 }
 
-export function listUsers(db) {
-  return all(
+export async function listUsers(db) {
+  const rows = await all(
     db,
-    `SELECT u.id, u.display_name, u.username, u.email, u.role_id, u.login_kind, u.active, u.person_id, r.name AS role_name
+    `SELECT u.id, u.display_name, u.username, u.email, u.role_id, u.login_kind, u.active, u.person_id,
+        (
+          SELECT group_concat(ur.role_id, ',')
+          FROM user_roles ur
+          WHERE ur.user_id = u.id
+        ) AS role_ids
      FROM users u
-     JOIN roles r ON r.id = u.role_id
      ORDER BY u.login_kind DESC, u.display_name COLLATE NOCASE`,
   );
+  return rows.map((row) => {
+    const fromJoin = String(row.role_ids || "").split(",").map((item) => item.trim()).filter(Boolean);
+    const roleIds = sortRoles(fromJoin.length ? fromJoin : row.role_id ? [String(row.role_id)] : []);
+    return { ...row, role_ids: roleIds, role_id: primaryRole(roleIds) || row.role_id };
+  });
 }
 
 /**
@@ -1010,6 +1106,7 @@ function userSnapshot(row, passwordStatus) {
     username: row.username || null,
     email: row.email || "",
     role_id: row.role_id,
+    roles: sortRoles(row.roleIds || (row.role_id ? [String(row.role_id)] : [])).join(", "),
     login_kind: row.login_kind,
     active: row.active,
     password_status: passwordStatus,
@@ -1019,20 +1116,22 @@ function userSnapshot(row, passwordStatus) {
 /**
  * @param {D1Database} db
  * @param {{ name: string, userId?: string | null }} actor
- * @param {{ display_name: string, username: string, email?: string, roleId?: string, active: boolean }} fields
+ * @param {{ display_name: string, username: string, email?: string, roleId?: string, roleIds?: string[], active: boolean }} fields
  * @param {{ hash: string, salt: string, iterations: number }} passwordRecord
  */
 export async function createIndividualUser(db, actor, fields, passwordRecord) {
   const now = new Date().toISOString();
   const id = crypto.randomUUID();
   const active = fields.active ? 1 : 0;
+  const roleIds = sortRoles(fields.roleIds?.length ? fields.roleIds : [fields.roleId || "admin"]);
   const after = userSnapshot(
     {
       id,
       display_name: fields.display_name,
       username: fields.username,
       email: fields.email || "",
-      role_id: fields.roleId || "admin",
+      role_id: primaryRole(roleIds),
+      roleIds,
       login_kind: "individual",
       active,
     },
@@ -1057,6 +1156,7 @@ export async function createIndividualUser(db, actor, fields, passwordRecord) {
       passwordRecord.iterations,
       after.email,
     ),
+    ...roleIds.map((roleId) => db.prepare("INSERT INTO user_roles (user_id, role_id) VALUES (?, ?)").bind(id, roleId)),
     revisionStatement(db, {
       entityType: "users",
       entityId: id,
@@ -1083,8 +1183,9 @@ export async function resetUserPassword(db, actor, id, passwordRecord) {
   );
   if (!current || current.login_kind === "shared") return null;
   const now = new Date().toISOString();
-  const before = userSnapshot(current, "set");
-  const after = userSnapshot(current, "changed");
+  const roleIds = await roleIdsForUser(db, id, current.role_id);
+  const before = userSnapshot({ ...current, roleIds }, "set");
+  const after = userSnapshot({ ...current, roleIds }, "changed");
   await db.batch([
     db.prepare(
       `UPDATE users
@@ -1117,10 +1218,14 @@ export async function setUserActive(db, actor, id, active) {
   );
   if (!current || current.login_kind === "shared") return null;
   const flag = active ? 1 : 0;
-  if (Number(current.active) === flag) return userSnapshot(current, "set");
+  const roleIds = await roleIdsForUser(db, id, current.role_id);
+  if (Number(current.active) === flag) return userSnapshot({ ...current, roleIds }, "set");
+  if (!flag && roleIds.includes("admin") && (await countOtherActiveAdmins(db, id)) < 1) {
+    return { error: "last_admin" };
+  }
   const now = new Date().toISOString();
-  const before = userSnapshot(current, "set");
-  const after = userSnapshot({ ...current, active: flag }, "set");
+  const before = userSnapshot({ ...current, roleIds }, "set");
+  const after = userSnapshot({ ...current, roleIds, active: flag }, "set");
   await db.batch([
     db.prepare("UPDATE users SET active = ?, updated_at = ? WHERE id = ?").bind(flag, now, id),
     revisionStatement(db, {
@@ -1139,7 +1244,7 @@ export async function setUserActive(db, actor, id, active) {
  * @param {D1Database} db
  * @param {{ name: string, userId?: string | null }} actor
  * @param {string} id
- * @param {{ email: string, roleId: string }} fields
+ * @param {{ email: string, roleIds: string[] }} fields
  */
 export async function setUserProfile(db, actor, id, fields) {
   const current = await first(
@@ -1147,13 +1252,25 @@ export async function setUserProfile(db, actor, id, fields) {
     "SELECT id, display_name, username, email, role_id, login_kind, active FROM users WHERE id = ?",
     [id],
   );
-  if (!current || current.login_kind === "shared") return null;
-  const before = userSnapshot(current, "set");
-  const after = userSnapshot({ ...current, email: fields.email, role_id: fields.roleId }, "set");
-  if (before.email === after.email && before.role_id === after.role_id) return after;
+  if (!current || current.login_kind === "shared") return { error: "missing" };
+  const currentRoles = await roleIdsForUser(db, id, current.role_id);
+  const roleIds = sortRoles(fields.roleIds);
+  if (
+    currentRoles.includes("admin") &&
+    !roleIds.includes("admin") &&
+    actor.userId === id &&
+    (await countOtherActiveAdmins(db, id)) < 1
+  ) {
+    return { error: "last_admin" };
+  }
+  const before = userSnapshot({ ...current, roleIds: currentRoles }, "set");
+  const after = userSnapshot({ ...current, email: fields.email, role_id: primaryRole(roleIds), roleIds }, "set");
+  if (before.email === after.email && before.roles === after.roles) return { row: after };
   const now = new Date().toISOString();
   await db.batch([
-    db.prepare("UPDATE users SET email = ?, role_id = ?, updated_at = ? WHERE id = ?").bind(fields.email, fields.roleId, now, id),
+    db.prepare("UPDATE users SET email = ?, role_id = ?, updated_at = ? WHERE id = ?").bind(fields.email, after.role_id, now, id),
+    db.prepare("DELETE FROM user_roles WHERE user_id = ?").bind(id),
+    ...roleIds.map((roleId) => db.prepare("INSERT INTO user_roles (user_id, role_id) VALUES (?, ?)").bind(id, roleId)),
     revisionStatement(db, {
       entityType: "users",
       entityId: id,
@@ -1163,7 +1280,34 @@ export async function setUserProfile(db, actor, id, fields) {
       after,
     }),
   ]);
-  return after;
+  return { row: after };
+}
+
+/**
+ * @param {D1Database} db
+ * @param {string} id
+ * @param {unknown} fallback
+ */
+async function roleIdsForUser(db, id, fallback) {
+  const rows = await all(db, "SELECT role_id FROM user_roles WHERE user_id = ?", [id]);
+  const ids = rows.map((row) => String(row.role_id || ""));
+  return sortRoles(ids.length ? ids : fallback ? [String(fallback)] : []);
+}
+
+/**
+ * @param {D1Database} db
+ * @param {string} exceptUserId
+ */
+async function countOtherActiveAdmins(db, exceptUserId) {
+  const row = await first(
+    db,
+    `SELECT COUNT(*) AS n
+     FROM users u
+     JOIN user_roles ur ON ur.user_id = u.id
+     WHERE ur.role_id = 'admin' AND u.active = 1 AND u.id != ?`,
+    [exceptUserId],
+  );
+  return Number(row?.n || 0);
 }
 
 /**
@@ -1173,10 +1317,11 @@ export async function setUserProfile(db, actor, id, fields) {
 export function listEventCoordinators(db) {
   return all(
     db,
-    `SELECT id, display_name, email, person_id
-     FROM users
-     WHERE active = 1 AND role_id = 'event_coordinator'
-     ORDER BY display_name COLLATE NOCASE`,
+    `SELECT DISTINCT u.id, u.display_name, u.email, u.person_id
+     FROM users u
+     JOIN user_roles ur ON ur.user_id = u.id
+     WHERE u.active = 1 AND ur.role_id = 'event_coordinator'
+     ORDER BY u.display_name COLLATE NOCASE`,
   );
 }
 
@@ -1187,9 +1332,11 @@ export function listEventCoordinators(db) {
 export function listStaffMailRecipients(db) {
   return all(
     db,
-    `SELECT id, display_name, email, role_id
-     FROM users
-     WHERE active = 1 AND role_id IN ('admin', 'event_coordinator') AND trim(email) != ''
+    `SELECT MIN(u.id) AS id, MIN(u.display_name) AS display_name, lower(trim(u.email)) AS email
+     FROM users u
+     JOIN user_roles ur ON ur.user_id = u.id
+     WHERE u.active = 1 AND ur.role_id IN ('admin', 'event_coordinator') AND trim(u.email) != ''
+     GROUP BY lower(trim(u.email))
      ORDER BY display_name COLLATE NOCASE`,
   );
 }
