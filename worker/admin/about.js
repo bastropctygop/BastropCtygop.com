@@ -160,7 +160,7 @@ const SECTIONS = [
         <li>Choose <strong>Add to the calendar</strong> to publish the request as it stands. The request stays, linked to that calendar event. The submitter is emailed that it was approved. If that email cannot be sent, the event is still added and the page says the email failed.</li>
         <li>After it is published, open it from the calendar and edit the title, date, time, location, or description. An Admin or Event Coordinator can do that. A Precinct Chair cannot. The public events page and homepage use the new date within about a minute. Each save is kept in History.</li>
         <li>Or type an optional reason and choose <strong>Decline</strong>. The request stays on the page as declined.</li>
-        <li>Choose <strong>Remove</strong> to cross a request out. It can be restored. It is not deleted.</li>
+        <li>Choose <strong>Remove</strong> to cross a request out. It can be restored. It is not deleted. If that request was published, the confirmation says the calendar event will come off the public site too. Removing the event from the calendar does the same thing. Both saves are kept in History, and the public pages follow within about a minute.</li>
       </ol>
       <h3>Mark a new volunteer as contacted</h3>
       <ol>

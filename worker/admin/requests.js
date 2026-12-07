@@ -255,13 +255,16 @@ function requestCard(row) {
   const approve = !struck && row.status === "pending"
     ? `<form method="post" action="/admin/requests/${esc(row.id)}">${hidden("_action", "approve")}${submit("Add to the calendar")}</form>`
     : "";
+  const removeHelp = row.event_id
+    ? "Remove this request? It stays in this list, crossed out, and can be restored. The calendar event will come off the public site too."
+    : REMOVE_HELP;
   const removeOrRestore = struck
     ? `<form method="post" action="/admin/requests/${esc(row.id)}">${hidden("_action", "restore")}${submit("Restore", "secondary")}</form>`
-    : `<form method="post" action="/admin/requests/${esc(row.id)}">${hidden("_action", "strike")}${submit("Remove", "quiet")}</form>`;
+    : `<form method="post" action="/admin/requests/${esc(row.id)}" onsubmit="return confirm('${esc(removeHelp)}')">${hidden("_action", "strike")}${submit("Remove", "quiet")}</form>`;
   const decline = !struck && row.status === "pending"
     ? `<form method="post" action="/admin/requests/${esc(row.id)}">${hidden("_action", "decline")}${field({ label: "Reason for declining", name: "decline_reason", textarea: true, maxlength: 1000, help: "Optional. Saved on this request." })}${submit("Decline", "secondary")}</form>`
     : "";
-  const actions = `<div class="actions">${edit}${approve}${removeOrRestore}</div>${struck ? "" : `<p class="help">${esc(REMOVE_HELP)}</p>`}${decline}`;
+  const actions = `<div class="actions">${edit}${approve}${removeOrRestore}</div>${struck ? "" : `<p class="help">${esc(removeHelp)}</p>`}${decline}`;
   return `<article id="${esc(row.id)}" class="${struck ? "struck" : ""}" style="scroll-margin-top:1rem;border-top:1px solid #E5E5E5;padding-top:0.75rem;margin-top:0.75rem">
     <h3>${esc(row.title)} <span class="badge">${esc(row.status)}</span></h3>
     ${struck ? removedNote(row.struck_by, row.struck_at ? formatStamp(row.struck_at) : "") : ""}

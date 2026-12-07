@@ -526,9 +526,12 @@ async function renderEvent(ctx, event, errors, status, extra = {}) {
   const coverage = open.length
     ? `<p class="gap">Coverage gap: ${open.map((slot) => `${esc(slot.role)} ${esc(slot.filled)} of ${esc(slot.needed)}`).join("; ")}</p>`
     : `<p class="ok">All volunteer spots are filled.</p>`;
+  const publicRemove = event.kind === "event" || event.kind === "meeting"
+    ? "Remove this event? It stays on the calendar, crossed out, and can be restored. It will come off the public site, and the linked event request is removed too."
+    : undefined;
   const strike = event.struck
     ? `<form method="post" action="/admin/events/${esc(event.id)}">${hidden("_action", "restore")}${submit("Restore", "secondary")}</form>`
-    : removeControl(`/admin/events/${event.id}`);
+    : removeControl(`/admin/events/${event.id}`, publicRemove);
   const slotBlocks = slots.map((slot) => {
     const names = (signupsBySlot.get(slot.id) || []).map((signup) => `<li class="${signup.struck ? "struck" : ""}">
       ${esc(signup.person_name)} · ${esc(signup.status === "completed" ? "Complete" : "Signed up")}
