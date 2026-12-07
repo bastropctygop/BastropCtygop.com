@@ -9,8 +9,8 @@ import {
   formRateLimited,
   recordFormAttempt,
 } from "./admin/intake-data.js";
-import { logNotification } from "./admin/data.js";
-import { sendIntakeEmail } from "./admin/mail.js";
+import { listStaffMailRecipients, logNotification } from "./admin/data.js";
+import { sendIntakeEmail, sendTransactionalEmail } from "./admin/mail.js";
 import { ensureSchema } from "./admin/schema.js";
 import { formBlock, formList, formText, htmlResponse, jsonResponse, redirect } from "./admin/http.js";
 import { PARTY_INBOX } from "./contact-directory.js";
@@ -19,6 +19,7 @@ import { verifyTurnstile } from "./turnstile.js";
 
 const EVENT_SUCCESS = "/events/submit-success/";
 const VOLUNTEER_SUCCESS = "/resources/volunteer-success/";
+const REQUESTS_URL = "https://www.bastropctygop.com/admin/requests";
 const UNAVAILABLE = "The form is temporarily unavailable. Please call the office at 512.409.1415.";
 
 /**
@@ -70,21 +71,7 @@ export async function handleIntake(request, env, path) {
 
     if (eventForm) {
       const row = await createEventRequest(env.DB, input, ipHash);
-      await notifyIntake(env, env.DB, {
-        kind: "event_request",
-        dedupeKey: `intake-now:${row.id}`,
-        subject: `[bastropctygop.com] New event request: ${row.title}`,
-        message: [
-          "Someone submitted an event for review.",
-          "",
-          `Title: ${row.title}`,
-          `When: ${row.event_date}${row.event_end_date ? ` through ${row.event_end_date}` : ""} · ${row.event_time}`,
-          `Where: ${row.location}, ${row.address}`,
-          `From: ${row.submitter_name} <${row.submitter_email}>`,
-          "",
-          `Review it: ${adminUrl(env, url, `/admin/requests#${row.id}`)}`,
-        ].join("\n"),
-      });
+      await notifyCoordinators(env, env.DB, row);
     } else {
       const { signup } = await createVolunteerSignup(env.DB, input, ipHash);
       await notifyIntake(env, env.DB, {
@@ -184,6 +171,60 @@ async function hashIp(ip, pepper) {
 function adminUrl(env, url, path) {
   const origin = env.PUBLIC_ORIGIN || url.origin;
   return new URL(path, origin).href;
+}
+
+/**
+ * Mail failure does not fail the visitor's submission.
+ * @param {{ APPS_SCRIPT_URL?: string, APPS_SCRIPT_TOKEN?: string }} env
+ * @param {D1Database} db
+ * @param {{ kind: string, dedupeKey: string, subject: string, message: string }} notice
+ */
+/**
+ * Emails every active admin or event coordinator who has an address.
+ * This does not use the volunteer-notification switch, and a mail failure
+ * does not reject the visitor's submission.
+ * @param {{ APPS_SCRIPT_URL?: string, APPS_SCRIPT_TOKEN?: string }} env
+ * @param {D1Database} db
+ * @param {Record<string, any>} row
+ */
+async function notifyCoordinators(env, db, row) {
+  let recipients = [];
+  try {
+    recipients = await listStaffMailRecipients(db);
+  } catch (error) {
+    console.error(JSON.stringify({ message: "event request recipients failed", reason: error instanceof Error ? error.name : "error" }));
+    return;
+  }
+  const subject = `[bastropctygop.com] New event request: ${row.title}`;
+  const message = [
+    "A new event request is waiting for review.",
+    "",
+    `Title: ${row.title}`,
+    `When: ${row.event_date}${row.event_end_date ? ` through ${row.event_end_date}` : ""} · ${row.event_time}`,
+    `Where: ${row.location}${row.address ? `, ${row.address}` : ""}`,
+    `From: ${row.submitter_name} <${row.submitter_email}>`,
+    "",
+    String(row.description || ""),
+    "",
+    `Review it: ${REQUESTS_URL}`,
+  ].join("\n");
+  for (const person of recipients) {
+    try {
+      const result = await sendTransactionalEmail(env, { to: String(person.email), subject, message });
+      await logNotification(db, {
+        kind: "event_request",
+        dedupeKey: result.sent ? `event-request:${row.id}:${person.id}` : `event-request:${row.id}:${person.id}:failed:${new Date().toISOString()}`,
+        email: String(person.email),
+        personId: null,
+        subject,
+        body: message,
+        status: result.sent ? "sent" : "failed",
+        detail: result.sent ? "" : result.reason || "",
+      });
+    } catch (error) {
+      console.error(JSON.stringify({ message: "event request mail failed", reason: error instanceof Error ? error.name : "error" }));
+    }
+  }
 }
 
 /**

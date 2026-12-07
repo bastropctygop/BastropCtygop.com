@@ -28,7 +28,9 @@ Nothing is hard-deleted. Remove crosses a row out, records who did it and when, 
 
 The reminder switch on **Settings** starts off. No reminder, RSVP, coverage, office, or thank-you mail goes out until a chair turns it on.
 
-A second switch, **Email admins on new event requests / volunteer sign-ups**, also starts off. When it is on, new public submissions email bastropctygop@gmail.com immediately, and the morning job adds a note for requests still pending and sign-ups still marked New.
+A second switch, **Email admins on new event requests / volunteer sign-ups**, also starts off. When it is on, a new volunteer sign-up emails bastropctygop@gmail.com, and the morning job lists sign-ups still marked New.
+
+New event requests email every active admin or event coordinator who has an email on Users, whether or not that switch is on. Approving a request emails the submitter the same way. The Apps Script relay delivers to the address in `to`. Approval and request mail are logged on the email log. A failed email does not undo the approval.
 
 The morning job runs at about 8:00 AM Central (13:00 UTC during daylight time, 14:00 UTC during standard time). It sends only when the Chicago clock says 8.
 

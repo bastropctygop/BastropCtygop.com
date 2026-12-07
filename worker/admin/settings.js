@@ -58,7 +58,7 @@ export async function settingsPage(ctx) {
         name: "intake_emails_enabled",
         type: "checkbox",
         checked: intake,
-        help: "Off until a chair turns it on. When it is on, bastropctygop@gmail.com is emailed as soon as a form is submitted, and the morning job includes items that are still waiting.",
+        help: "Off until a chair turns it on. When it is on, bastropctygop@gmail.com is emailed for a new volunteer sign-up, and the morning job lists sign-ups still marked New. New event requests are emailed to admins and event coordinators even when this is off.",
       })}
       ${submit("Save settings")}
     </form>
@@ -78,7 +78,7 @@ export async function settingsPage(ctx) {
         <li>A daily note to event owners about spots that are still open.</li>
         <li>Once, early in the month, a nudge to precinct chairs with no office shift that month.</li>
         <li>On the last day of the month, a thank-you with each person's hours.</li>
-        <li>When the intake switch is on, a morning note listing event requests still pending and volunteer sign-ups still marked New.</li>
+        <li>When the intake switch is on, a morning note listing volunteer sign-ups still marked New. New event requests are emailed separately, as soon as they arrive.</li>
       </ul>
       <p class="help">The job runs at about 8:00 AM Central. <a href="/admin/notifications">Email log</a></p>
     </div>
@@ -111,8 +111,8 @@ function renderPreview(preview) {
     ? "The reminder switch is on. This dry run still did not send anything."
     : "The reminder switch is off, so those daily notes would not send.";
   const intakeGate = preview.intakeEmailsEnabled
-    ? "The event-request and volunteer switch is on."
-    : "The event-request and volunteer switch is off, so that morning note would not send.";
+    ? "The volunteer sign-up switch is on."
+    : "The volunteer sign-up switch is off, so that morning note would not send.";
   return `<div class="notice">Dry run for ${esc(preview.today)}. Sent: 0. ${esc(gate)} ${esc(intakeGate)}</div>${rows}`;
 }
 

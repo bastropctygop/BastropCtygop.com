@@ -1,3 +1,4 @@
+import { logNotification } from "./data.js";
 import {
   approveEventRequest,
   declineEventRequest,
@@ -7,7 +8,10 @@ import {
 } from "./intake-data.js";
 import { empty, esc, field, hidden, page, removeControl, removedNote, submit } from "./html.js";
 import { formBlock, formText, isUuid, readForm, redirect } from "./http.js";
+import { sendTransactionalEmail } from "./mail.js";
 import { formatStamp } from "./time.js";
+
+const CALENDAR_URL = "https://www.bastropctygop.com/events/";
 
 /**
  * @param {{ db: D1Database, session: { name: string, userId: string }, path: string, url: URL, request: Request }} ctx
@@ -50,12 +54,65 @@ export async function requestAction(ctx, id) {
   const form = await readForm(ctx.request);
   const action = formText(form, "_action", 20);
   const actor = { name: ctx.session.name, userId: ctx.session.userId };
-  if (action === "approve") await approveEventRequest(ctx.db, actor, id);
-  else if (action === "decline") await declineEventRequest(ctx.db, actor, id, formBlock(form, "decline_reason", 1000));
-  else if (action === "strike") await strikeEventRequest(ctx.db, actor, id);
-  else if (action === "restore") await restoreEventRequest(ctx.db, actor, id);
+  if (action === "approve") {
+    const result = await approveEventRequest(ctx.db, actor, id);
+    const notice = result ? await approvalNotice(ctx.env, ctx.db, result.request) : "saved";
+    return redirect(`/admin/requests?notice=${notice}#${id}`);
+  }
+  if (action === "decline") await declineEventRequest(ctx.db, actor, id, formBlock(form, "decline_reason", 1000));
+  else if (action === "strike") {
+    if (ctx.session.roleId !== "admin") return redirect(`/admin/requests?notice=forbidden#${id}`);
+    await strikeEventRequest(ctx.db, actor, id);
+  } else if (action === "restore") {
+    if (ctx.session.roleId !== "admin") return redirect(`/admin/requests?notice=forbidden#${id}`);
+    await restoreEventRequest(ctx.db, actor, id);
+  }
   const notice = action === "strike" ? "struck" : action === "restore" ? "restored" : "saved";
   return redirect(`/admin/requests?notice=${notice}#${id}`);
+}
+
+/**
+ * The approval itself is already saved. A mail failure only changes the notice.
+ * @param {{ APPS_SCRIPT_URL?: string, APPS_SCRIPT_TOKEN?: string }} env
+ * @param {D1Database} db
+ * @param {Record<string, any>} request
+ */
+async function approvalNotice(env, db, request) {
+  const to = String(request.submitter_email || "").trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return "approved_no_email";
+  const when = `${request.event_date}${request.event_end_date ? ` through ${request.event_end_date}` : ""}`;
+  const where = [request.location, request.address].filter(Boolean).join(", ");
+  const subject = `[bastropctygop.com] Your event was approved: ${request.title}`;
+  const message = [
+    `Hello ${request.submitter_name},`,
+    "",
+    "Your event was approved and added to the Bastrop County Republican Party calendar.",
+    "",
+    `Title: ${request.title}`,
+    `Date: ${when}`,
+    `Time: ${request.event_time}`,
+    `Location: ${where}`,
+    "",
+    `See the calendar: ${CALENDAR_URL}`,
+    "",
+    "If you have questions, call the office at 512.409.1415.",
+  ].join("\n");
+  try {
+    const result = await sendTransactionalEmail(env, { to, subject, message });
+    await logNotification(db, {
+      kind: "event_approved",
+      dedupeKey: result.sent ? `event-approved:${request.id}` : `event-approved:${request.id}:failed:${new Date().toISOString()}`,
+      email: to,
+      subject,
+      body: message,
+      status: result.sent ? "sent" : "failed",
+      detail: result.sent ? "" : result.reason || "",
+    });
+    return result.sent ? "approved" : "approved_mail_failed";
+  } catch (error) {
+    console.error(JSON.stringify({ message: "approval mail failed", reason: error instanceof Error ? error.name : "error" }));
+    return "approved_mail_failed";
+  }
 }
 
 /**

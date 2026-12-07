@@ -73,7 +73,11 @@ function stamp(actor) {
 export function listPeople(db) {
   return all(
     db,
-    `SELECT p.*, s.id AS signup_id, s.status AS signup_status, s.struck AS signup_struck
+    `SELECT p.*, s.id AS signup_id, s.status AS signup_status, s.struck AS signup_struck,
+        EXISTS(
+          SELECT 1 FROM users u
+          WHERE u.person_id = p.id AND u.role_id = 'event_coordinator' AND u.active = 1
+        ) AS coordinator_account
      FROM people p
      LEFT JOIN volunteer_signups s ON s.person_id = p.id
      ORDER BY p.struck ASC,
@@ -972,7 +976,7 @@ export function listRoles(db) {
 export function listUsers(db) {
   return all(
     db,
-    `SELECT u.id, u.display_name, u.username, u.role_id, u.login_kind, u.active, u.person_id, r.name AS role_name
+    `SELECT u.id, u.display_name, u.username, u.email, u.role_id, u.login_kind, u.active, u.person_id, r.name AS role_name
      FROM users u
      JOIN roles r ON r.id = u.role_id
      ORDER BY u.login_kind DESC, u.display_name COLLATE NOCASE`,
@@ -1004,6 +1008,7 @@ function userSnapshot(row, passwordStatus) {
     id: row.id,
     display_name: row.display_name,
     username: row.username || null,
+    email: row.email || "",
     role_id: row.role_id,
     login_kind: row.login_kind,
     active: row.active,
@@ -1014,7 +1019,7 @@ function userSnapshot(row, passwordStatus) {
 /**
  * @param {D1Database} db
  * @param {{ name: string, userId?: string | null }} actor
- * @param {{ display_name: string, username: string, active: boolean }} fields
+ * @param {{ display_name: string, username: string, email?: string, roleId?: string, active: boolean }} fields
  * @param {{ hash: string, salt: string, iterations: number }} passwordRecord
  */
 export async function createIndividualUser(db, actor, fields, passwordRecord) {
@@ -1026,7 +1031,8 @@ export async function createIndividualUser(db, actor, fields, passwordRecord) {
       id,
       display_name: fields.display_name,
       username: fields.username,
-      role_id: "admin",
+      email: fields.email || "",
+      role_id: fields.roleId || "admin",
       login_kind: "individual",
       active,
     },
@@ -1036,11 +1042,12 @@ export async function createIndividualUser(db, actor, fields, passwordRecord) {
     db.prepare(
       `INSERT INTO users (
         id, person_id, display_name, role_id, login_kind, password_hash, active, created_at, updated_at,
-        username, password_salt, password_iterations
-      ) VALUES (?, NULL, ?, 'admin', 'individual', ?, ?, ?, ?, ?, ?, ?)`,
+        username, password_salt, password_iterations, email
+      ) VALUES (?, NULL, ?, ?, 'individual', ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(
       id,
       fields.display_name,
+      after.role_id,
       passwordRecord.hash,
       active,
       now,
@@ -1048,6 +1055,7 @@ export async function createIndividualUser(db, actor, fields, passwordRecord) {
       fields.username,
       passwordRecord.salt,
       passwordRecord.iterations,
+      after.email,
     ),
     revisionStatement(db, {
       entityType: "users",
@@ -1070,7 +1078,7 @@ export async function createIndividualUser(db, actor, fields, passwordRecord) {
 export async function resetUserPassword(db, actor, id, passwordRecord) {
   const current = await first(
     db,
-    "SELECT id, display_name, username, role_id, login_kind, active FROM users WHERE id = ?",
+    "SELECT id, display_name, username, email, role_id, login_kind, active FROM users WHERE id = ?",
     [id],
   );
   if (!current || current.login_kind === "shared") return null;
@@ -1104,7 +1112,7 @@ export async function resetUserPassword(db, actor, id, passwordRecord) {
 export async function setUserActive(db, actor, id, active) {
   const current = await first(
     db,
-    "SELECT id, display_name, username, role_id, login_kind, active FROM users WHERE id = ?",
+    "SELECT id, display_name, username, email, role_id, login_kind, active FROM users WHERE id = ?",
     [id],
   );
   if (!current || current.login_kind === "shared") return null;
@@ -1125,6 +1133,65 @@ export async function setUserActive(db, actor, id, active) {
     }),
   ]);
   return after;
+}
+
+/**
+ * @param {D1Database} db
+ * @param {{ name: string, userId?: string | null }} actor
+ * @param {string} id
+ * @param {{ email: string, roleId: string }} fields
+ */
+export async function setUserProfile(db, actor, id, fields) {
+  const current = await first(
+    db,
+    "SELECT id, display_name, username, email, role_id, login_kind, active FROM users WHERE id = ?",
+    [id],
+  );
+  if (!current || current.login_kind === "shared") return null;
+  const before = userSnapshot(current, "set");
+  const after = userSnapshot({ ...current, email: fields.email, role_id: fields.roleId }, "set");
+  if (before.email === after.email && before.role_id === after.role_id) return after;
+  const now = new Date().toISOString();
+  await db.batch([
+    db.prepare("UPDATE users SET email = ?, role_id = ?, updated_at = ? WHERE id = ?").bind(fields.email, fields.roleId, now, id),
+    revisionStatement(db, {
+      entityType: "users",
+      entityId: id,
+      action: "update",
+      actor,
+      before,
+      after,
+    }),
+  ]);
+  return after;
+}
+
+/**
+ * Active event coordinator accounts.
+ * @param {D1Database} db
+ */
+export function listEventCoordinators(db) {
+  return all(
+    db,
+    `SELECT id, display_name, email, person_id
+     FROM users
+     WHERE active = 1 AND role_id = 'event_coordinator'
+     ORDER BY display_name COLLATE NOCASE`,
+  );
+}
+
+/**
+ * Active admin and event coordinator accounts that have an email address.
+ * @param {D1Database} db
+ */
+export function listStaffMailRecipients(db) {
+  return all(
+    db,
+    `SELECT id, display_name, email, role_id
+     FROM users
+     WHERE active = 1 AND role_id IN ('admin', 'event_coordinator') AND trim(email) != ''
+     ORDER BY display_name COLLATE NOCASE`,
+  );
 }
 
 /**

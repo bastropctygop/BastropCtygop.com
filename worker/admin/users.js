@@ -4,12 +4,18 @@ import {
   listUsers,
   resetUserPassword,
   setUserActive,
+  setUserProfile,
 } from "./data.js";
 import { esc, field, hidden, notFound, page, submit } from "./html.js";
 import { formChecked, formText, isUuid, readForm, redirect } from "./http.js";
 import { hashPassword } from "./passwords.js";
 
 const USERNAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const ACCOUNT_ROLES = [
+  { value: "admin", label: "Admin" },
+  { value: "event_coordinator", label: "Event Coordinator" },
+];
 
 /**
  * @param {{ session: { roleId: string, name: string }, path: string }} ctx
@@ -51,6 +57,7 @@ export async function usersPage(ctx) {
     values = {
       display_name: formText(form, "display_name", 80),
       username: formText(form, "username", 64).trim(),
+      email: formText(form, "email", 254),
       role: formText(form, "role", 40) || "admin",
       active: formChecked(form, "active") ? "1" : "0",
     };
@@ -68,6 +75,8 @@ export async function usersPage(ctx) {
         {
           display_name: values.display_name,
           username: values.username,
+          email: values.email,
+          roleId: values.role,
           active: values.active === "1",
         },
         record,
@@ -101,6 +110,19 @@ export async function userOne(ctx, id) {
     await setUserActive(ctx.db, actor, id, true);
     return redirect("/admin/users?notice=saved");
   }
+  if (action === "save-profile") {
+    const email = formText(form, "email", 254);
+    const role = formText(form, "role", 40);
+    /** @type {Record<string, string>} */
+    const profileErrors = {};
+    if (email && !EMAIL_RE.test(email)) profileErrors[`email_${id}`] = "Enter a valid email address, or leave it blank.";
+    if (!ACCOUNT_ROLES.some((item) => item.value === role)) profileErrors[`role_${id}`] = "Choose Admin or Event Coordinator.";
+    if (Object.keys(profileErrors).length) {
+      return renderUsers(ctx, users, { role: "admin", active: "1" }, profileErrors, 400);
+    }
+    await setUserProfile(ctx.db, actor, id, { email, roleId: role });
+    return redirect("/admin/users?notice=saved");
+  }
   if (action === "reset-password") {
     const password = cleanPassword(form.get("password"));
     const error = password.length < 4
@@ -129,7 +151,8 @@ function validateNewUser(values, password) {
   if (!USERNAME_RE.test(values.username)) {
     errors.username = "Use letters, numbers, dots, underscores, or hyphens, up to 64 characters.";
   }
-  if (values.role !== "admin") errors.role = "Admin is the only role that can sign in right now.";
+  if (!ACCOUNT_ROLES.some((item) => item.value === values.role)) errors.role = "Choose Admin or Event Coordinator.";
+  if (values.email && !EMAIL_RE.test(values.email)) errors.email = "Enter a valid email address, or leave it blank.";
   if (password.length < 4) errors.password = "Use at least 4 characters.";
   else if (password.length > 200) errors.password = "Use 200 characters or fewer.";
   return errors;
@@ -147,7 +170,19 @@ function renderUsers(ctx, users, values, errors, status) {
     const shared = user.login_kind === "shared";
     const actions = shared
       ? `<p class="help">This is the shared office login. Its password is the office password, not one stored on this page.</p>`
-      : `<form method="post" action="/admin/users/${esc(user.id)}" class="actions">
+      : `<form method="post" action="/admin/users/${esc(user.id)}">
+          ${hidden("_action", "save-profile")}
+          ${field({ label: "Email", name: "email", type: "email", value: user.email || "", maxlength: 254, error: errors[`email_${user.id}`], help: "Used for new event-request notices. Approval mail to a submitter does not use this address." })}
+          ${field({
+            label: "Role",
+            name: "role",
+            value: user.role_id,
+            options: ACCOUNT_ROLES,
+            error: errors[`role_${user.id}`],
+          })}
+          ${submit("Save role and email", "secondary")}
+        </form>
+        <form method="post" action="/admin/users/${esc(user.id)}" class="actions">
           ${hidden("_action", "reset-password")}
           <input type="password" name="password" autocomplete="new-password" aria-label="New password for ${esc(user.username || user.display_name)}" placeholder="New password">
           ${submit("Reset password", "secondary")}
@@ -160,7 +195,7 @@ function renderUsers(ctx, users, values, errors, status) {
         <p><a href="/admin/history/users/${esc(user.id)}">History</a></p>`;
     return `<article class="card">
       <h2 class="${user.active ? "" : "struck"}">${esc(user.display_name)}</h2>
-      <p class="meta">${shared ? "Shared office login" : esc(user.username || "No username")} · ${esc(user.role_name)} · ${user.active ? "Active" : "Inactive"}</p>
+      <p class="meta">${shared ? "Shared office login" : esc(user.username || "No username")} · ${esc(user.role_name)} · ${user.email ? esc(user.email) : "No email"} · ${user.active ? "Active" : "Inactive"}</p>
       ${actions}
     </article>`;
   }).join("");
@@ -172,12 +207,14 @@ function renderUsers(ctx, users, values, errors, status) {
       ${hidden("_action", "create")}
       ${field({ label: "Display name", name: "display_name", value: values.display_name || "", required: true, maxlength: 80, error: errors.display_name, help: "This name is written on the change history." })}
       ${field({ label: "Username", name: "username", value: values.username || "", required: true, maxlength: 64, autocomplete: "off", error: errors.username, help: "Letters, numbers, dots, underscores, or hyphens. Capitalization does not matter at sign-in." })}
+      ${field({ label: "Email", name: "email", type: "email", value: values.email || "", maxlength: 254, error: errors.email, help: "Optional. Active admins and event coordinators with an email are notified when a new event request arrives." })}
       ${field({
         label: "Role",
         name: "role",
         value: values.role || "admin",
-        options: [{ value: "admin", label: "Admin" }],
+        options: ACCOUNT_ROLES,
         error: errors.role,
+        help: "Event coordinators can review requests. They cannot open Users or Settings.",
       })}
       ${field({ label: "Active", name: "active", type: "checkbox", checked: values.active !== "0", help: "An inactive account cannot sign in." })}
       ${field({ label: "Password", name: "password", type: "password", autocomplete: "new-password", required: true, error: errors.password, help: "At least 4 characters. Capitalization matters. Spaces at the start or end are removed." })}
