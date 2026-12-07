@@ -42,7 +42,7 @@ const SECTIONS = [
       <p>From here you can add an event or add a person.</p>
       <h3>Calendar</h3>
       <p>The calendar covers this month, next month, and the month after that. Times are Central. Every signed-in account can use <strong>Sign me up</strong> and <strong>Cancel my sign-up</strong> on an event. The event page lists who signed up. An Admin or Event Coordinator can remove someone from that list. A Precinct Chair can view the calendar and People, and can change only their own sign-up. They cannot edit people, approve requests, or open Users or Settings.</p>
-      <p>An event or meeting that has not been removed also appears on the public events page, usually within a minute. Office shifts stay off that page. Approving a public event request adds that event to the calendar and to the public page.</p>
+      <p>An event or meeting that has not been removed also appears on the public events page, usually within a minute. Office shifts stay off that page. Approving a public event request adds that event to the calendar and to the public page. The older event write-ups that were already on the website, such as Dr. Truth and the 2025 meetings, are pages in the site files. They are not rows in this calendar, so this editor cannot change them.</p>
       <ul>
         <li><strong>Month</strong> shows a grid for each of those three months, including earlier days of the current month. Removed items stay on the day, crossed out.</li>
         <li><strong>List</strong> is a table of items from today forward, with the type and the owner.</li>
@@ -156,7 +156,9 @@ const SECTIONS = [
       <h3>Review an event request</h3>
       <ol>
         <li>Open <strong>Event Requests</strong>. Pending, approved, and declined requests are listed with the details the visitor typed.</li>
-        <li>Choose <strong>Add to the calendar</strong> to create the event from the title, date, time, venue, and description. The request stays, linked to that calendar event. The submitter is emailed that it was approved. If that email cannot be sent, the event is still added and the page says the email failed.</li>
+        <li>Choose <strong>Edit</strong> to change any of the submitted fields, including the title, date, time, place, description, contact, and link. <strong>Save</strong> keeps it pending. <strong>Save &amp; approve</strong> publishes those edited details. The approval email uses the saved details, not the original submission.</li>
+        <li>Choose <strong>Add to the calendar</strong> to publish the request as it stands. The request stays, linked to that calendar event. The submitter is emailed that it was approved. If that email cannot be sent, the event is still added and the page says the email failed.</li>
+        <li>After it is published, open it from the calendar and edit the title, date, time, location, or description. An Admin or Event Coordinator can do that. A Precinct Chair cannot. The public events page and homepage use the new date within about a minute. Each save is kept in History.</li>
         <li>Or type an optional reason and choose <strong>Decline</strong>. The request stays on the page as declined.</li>
         <li>Choose <strong>Remove</strong> to cross a request out. It can be restored. It is not deleted.</li>
       </ol>

@@ -102,8 +102,9 @@ export function calendarTimes(input) {
 
 /**
  * @param {Record<string, string>} input
+ * @param {{ staff?: boolean }} [options]
  */
-export function validateEventRequest(input) {
+export function validateEventRequest(input, options = {}) {
   /** @type {Record<string, string>} */
   const errors = {};
   if (!input.submitter_name) errors.submitter_name = "Enter your name.";
@@ -122,7 +123,7 @@ export function validateEventRequest(input) {
   if (!input.address) errors.address = "Enter the address.";
   if (!input.description) errors.description = "Enter a description.";
   if (!validHttpUrl(input.registration_url)) errors.registration_url = "Enter a web address that starts with http:// or https://.";
-  if (!input.turnstile) errors.turnstile = "Complete the verification check.";
+  if (!options.staff && !input.turnstile) errors.turnstile = "Complete the verification check.";
   return errors;
 }
 

@@ -27,7 +27,7 @@ import { verifyPassword } from "./passwords.js";
 import { findUserByUsername } from "./data.js";
 import { countPendingEventRequests } from "./intake-data.js";
 import { peopleCreate, peopleList, peopleOne } from "./people.js";
-import { requestAction, requestsPage } from "./requests.js";
+import { requestAction, requestEdit, requestsPage } from "./requests.js";
 import { rsvpPage } from "./rsvp.js";
 import { ensureSchema } from "./schema.js";
 import { notificationsPage, settingsPage } from "./settings.js";
@@ -123,7 +123,7 @@ function coordinatorAllowed(path, method) {
   if (method === "GET" && (path === "/admin/dashboard" || path === "/admin/calendar" || path === "/admin/about" || path === "/admin/requests" || path === "/admin/events")) {
     return true;
   }
-  if (/^\/admin\/requests\/[0-9a-f-]{36}$/i.test(path)) return method === "GET" || method === "POST";
+  if (/^\/admin\/requests\/[0-9a-f-]{36}(\/edit)?$/i.test(path)) return method === "GET" || method === "POST";
   if (/^\/admin\/events\/[0-9a-f-]{36}$/i.test(path) && (method === "GET" || method === "POST")) return true;
   if (method === "GET" && /^\/admin\/history\/(event_requests|events)\/[A-Za-z0-9_-]{1,80}$/.test(path)) return true;
   return false;
@@ -289,6 +289,8 @@ async function dispatch(ctx) {
     return calendarPage(ctx);
   }
   if (path === "/admin/requests") return requestsPage(ctx);
+  match = path.match(new RegExp(`^/admin/requests/${UUID}/edit$`, "i"));
+  if (match) return requestEdit(ctx, match[1]);
   match = path.match(new RegExp(`^/admin/requests/${UUID}$`, "i"));
   if (match) return requestAction(ctx, match[1]);
   if (path === "/admin/office") return officePage(ctx);
