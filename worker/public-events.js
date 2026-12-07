@@ -4,8 +4,9 @@
  * (not office shifts) are read from D1 on each request.
  */
 import { ensureSchema } from "./admin/schema.js";
-import { eventYears, partitionEvents } from "./public-event-list.js";
+import { chicagoStamp, eventYears, partitionEvents } from "./public-event-list.js";
 
+// Short on purpose: an event moves from Upcoming to Past within about a minute of ending.
 const CACHE = "public, max-age=60, must-revalidate";
 
 /**
@@ -38,7 +39,7 @@ export async function handlePublicEvents(request, env, path) {
   if (!html.includes(`<!--${marker}_START-->`)) return htmlResponse(html, shell.status, shell);
   try {
     const events = await mergedEvents(env, url);
-    const { upcoming, past } = partitionEvents(events, chicagoToday());
+    const { upcoming, past } = partitionEvents(events, chicagoStamp());
     const block = path === "/" ? homeBlock(upcoming) : eventsPageBlock(upcoming, past);
     html = replaceMarker(html, marker, block);
     html = applyYearLinks(html, eventYears(events), path);
@@ -58,18 +59,21 @@ async function mergedEvents(env, url) {
   if (env.DB) {
     await ensureSchema(env.DB);
     const result = await env.DB.prepare(
-      `SELECT id, title, description, location, starts_at, kind
+      `SELECT id, title, description, location, starts_at, ends_at, kind
        FROM events
        WHERE struck = 0 AND kind IN ('event', 'meeting')
        ORDER BY starts_at ASC`,
     ).all();
     dynamic = (result.results || []).map((row) => {
       const starts = String(row.starts_at || "");
+      const ends = String(row.ends_at || "");
       return {
         id: String(row.id),
         title: String(row.title || "Event"),
         date: starts.slice(0, 10),
         time: formatClock(starts.slice(11, 16)),
+        startsAt: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(starts) ? starts.slice(0, 16) : "",
+        endsAt: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(ends) ? ends.slice(0, 16) : "",
         location: String(row.location || ""),
         category: row.kind === "meeting" ? "Meeting" : "Community",
         description: String(row.description || ""),
@@ -166,7 +170,7 @@ async function yearPage(request, env, year, url) {
   let html = await shell.text();
   try {
     const events = await mergedEvents(env, url);
-    const { upcoming, past } = partitionEvents(events, chicagoToday(), year);
+    const { upcoming, past } = partitionEvents(events, chicagoStamp(), year);
     const years = eventYears(events);
     html = html.replace(/<main id="main-content">[\s\S]*?<\/main>/, `<main id="main-content">${yearMain(year, upcoming, past, years)}</main>`);
     html = retitle(html, year, url.origin);
@@ -451,15 +455,6 @@ function htmlResponse(html, status, source) {
   if (cdn) headers.set("CDN-Cache-Control", cdn);
   else if (!source) headers.set("CDN-Cache-Control", "max-age=60");
   return new Response(html, { status, headers });
-}
-
-function chicagoToday(now = new Date()) {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Chicago",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(now);
 }
 
 /**
