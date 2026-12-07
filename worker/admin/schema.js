@@ -1,15 +1,18 @@
 /**
  * Applies migrations/0001_admin.sql on every fresh isolate, then
  * migrations/0002_user_accounts.sql once schema_version is still below 2,
- * then migrations/0003_intake.sql once schema_version is still below 3.
+ * then migrations/0003_intake.sql once schema_version is still below 3,
+ * then migrations/0004_coordinator.sql once schema_version is still below 4.
  */
 import schemaSql from "../../migrations/0001_admin.sql";
 import userAccountSql from "../../migrations/0002_user_accounts.sql";
 import intakeSql from "../../migrations/0003_intake.sql";
+import coordinatorSql from "../../migrations/0004_coordinator.sql";
 
 export const SCHEMA_SQL = schemaSql;
 export const USER_ACCOUNT_SQL = userAccountSql;
 export const INTAKE_SQL = intakeSql;
+export const COORDINATOR_SQL = coordinatorSql;
 
 let ready = false;
 
@@ -73,6 +76,21 @@ export async function ensureSchema(db) {
     }
     await db
       .prepare("INSERT OR IGNORE INTO schema_version (version, applied_at) VALUES (3, ?)")
+      .bind(new Date().toISOString())
+      .run();
+    version = 3;
+  }
+  if (version < 4) {
+    for (const statement of splitSql(COORDINATOR_SQL)) {
+      try {
+        await db.prepare(statement).run();
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "";
+        if (!/duplicate column|already exists/i.test(message)) throw error;
+      }
+    }
+    await db
+      .prepare("INSERT OR IGNORE INTO schema_version (version, applied_at) VALUES (4, ?)")
       .bind(new Date().toISOString())
       .run();
   }

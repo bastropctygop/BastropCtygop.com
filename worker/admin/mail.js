@@ -47,6 +47,15 @@ export async function sendIntakeEmail(env, db, message) {
 }
 
 /**
+ * Approval notes and new-request notes. These do not look at the Settings switches.
+ * @param {{ APPS_SCRIPT_URL?: string, APPS_SCRIPT_TOKEN?: string }} env
+ * @param {{ to: string, subject: string, message: string }} message
+ */
+export async function sendTransactionalEmail(env, message) {
+  return deliverAdminEmail(env, message);
+}
+
+/**
  * @param {{ APPS_SCRIPT_URL?: string, APPS_SCRIPT_TOKEN?: string }} env
  * @param {{ to: string, subject: string, message: string }} message
  */

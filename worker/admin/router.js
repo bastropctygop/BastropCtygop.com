@@ -89,6 +89,20 @@ export async function handleAdminRequest(request, env) {
 /**
  * @param {string} path
  */
+/**
+ * @param {string} path
+ * @param {string} method
+ */
+function coordinatorAllowed(path, method) {
+  if (method === "GET" && (path === "/admin/dashboard" || path === "/admin/calendar" || path === "/admin/about" || path === "/admin/requests" || path === "/admin/events")) {
+    return true;
+  }
+  if (/^\/admin\/requests\/[0-9a-f-]{36}$/i.test(path)) return method === "GET" || method === "POST";
+  if (method === "GET" && /^\/admin\/events\/[0-9a-f-]{36}$/i.test(path)) return true;
+  if (method === "GET" && /^\/admin\/history\/(event_requests|events)\/[A-Za-z0-9_-]{1,80}$/.test(path)) return true;
+  return false;
+}
+
 function methodNotAllowed(path) {
   if (path.startsWith("/api/")) {
     return jsonResponse({ ok: false, error: "Method not allowed." }, 405, { Allow: "GET, POST" });
@@ -192,6 +206,7 @@ async function handleApi(ctx) {
     return jsonResponse({ ok: true, name: ctx.session.name, role: ctx.session.roleId });
   }
   if (ctx.path === "/api/admin/notifications/dry-run" && ctx.request.method === "POST") {
+    if (ctx.session.roleId !== "admin") return jsonResponse({ ok: false, error: "Forbidden." }, 403);
     const form = await readForm(ctx.request);
     const requested = formText(form, "today", 10);
     const today = isDay(requested) ? requested : chicagoParts().day;
@@ -225,6 +240,15 @@ async function handleApi(ctx) {
  */
 async function dispatch(ctx) {
   const { path, request } = ctx;
+  if (ctx.session.roleId === "event_coordinator" && !coordinatorAllowed(path, request.method)) {
+    return page({
+      title: "Not available",
+      session: ctx.session,
+      path,
+      status: 403,
+      body: `<div class="card"><h1>Not available</h1><p>Event coordinators can use the dashboard, the calendar, and Event Requests. Users and settings stay with an admin.</p></div>`,
+    });
+  }
   let match;
   if (path === "/admin/about") {
     if (request.method !== "GET") return methodNotAllowed(path);

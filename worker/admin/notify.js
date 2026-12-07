@@ -297,24 +297,18 @@ export async function planNotifications(db, env, context) {
 }
 
 /**
- * One morning note listing event requests still pending and volunteer sign-ups still marked New.
+ * Morning note for volunteer sign-ups still marked New.
+ * New event requests are emailed to staff immediately and are not repeated here.
  * @param {D1Database} db
  * @param {string} today
  * @param {string} origin
  */
 export async function planIntakeDigest(db, today, origin) {
-  const requests = await all(
-    db,
-    "SELECT id, title, event_date, submitter_name FROM event_requests WHERE status = 'pending' AND struck = 0 ORDER BY created_at ASC",
-  );
   const signups = await all(
     db,
     "SELECT id, name, interests, person_id FROM volunteer_signups WHERE status = 'new' AND struck = 0 ORDER BY created_at ASC",
   );
-  if (!requests.length && !signups.length) return null;
-  const requestLines = requests.map(
-    (row) => `- Event request: ${row.title} (${row.event_date}) from ${row.submitter_name}. ${origin}/admin/requests#${row.id}`,
-  );
+  if (!signups.length) return null;
   const signupLines = signups.map(
     (row) => `- Volunteer: ${row.name}${row.interests ? ` (${row.interests})` : ""}. ${origin}/admin/people/${row.person_id}`,
   );
@@ -324,13 +318,13 @@ export async function planIntakeDigest(db, today, origin) {
     dedupeKey: `intake-digest:${today}`,
     email: PARTY_INBOX,
     personId: null,
-    subject: "[bastropctygop.com] Event requests and volunteer sign-ups still waiting",
+    subject: "[bastropctygop.com] Volunteer sign-ups still waiting",
     body: [
-      "These public submissions are still waiting in the staff area.",
+      "These volunteer sign-ups are still marked New.",
       "",
-      ...(requestLines.length ? ["Event requests:", ...requestLines, ""] : []),
-      ...(signupLines.length ? ["Volunteer sign-ups:", ...signupLines, ""] : []),
-      "Pending requests are on Event Requests. New volunteers are on People.",
+      ...signupLines,
+      "",
+      "New volunteers are on People.",
     ].join("\n"),
   };
 }

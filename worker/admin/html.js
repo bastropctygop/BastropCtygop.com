@@ -5,6 +5,7 @@ import { htmlResponse } from "./http.js";
 
 export const PERSON_ROLES = [
   ["precinct_chair", "Precinct chair"],
+  ["event_coordinator", "Event coordinator"],
   ["volunteer", "Volunteer"],
   ["officer", "Officer"],
   ["election_worker", "Election worker"],
@@ -40,6 +41,9 @@ const NOTICES = {
   rsvp_sent: "RSVP email sent.",
   rsvp_none: "Nobody on this invitation list has an email address.",
   mail_failed: "The email could not be sent. Nothing was marked as sent.",
+  approved: "Approved and added to the calendar. The submitter was emailed.",
+  approved_no_email: "Approved and added to the calendar. No submitter email was on the request, so no message was sent.",
+  approved_mail_failed: "Approved and added to the calendar. The email to the submitter could not be sent.",
   logged_out: "You are signed out.",
   bad_login: "That password is not correct.",
   rate_limited: "Too many sign-in attempts from this network. Please wait 15 minutes and try again.",
@@ -47,7 +51,7 @@ const NOTICES = {
   forbidden: "That request was blocked.",
 };
 
-const ERROR_NOTICES = new Set(["bad_login", "rate_limited", "unavailable", "forbidden", "mail_failed"]);
+const ERROR_NOTICES = new Set(["bad_login", "rate_limited", "unavailable", "forbidden", "mail_failed", "approved_mail_failed"]);
 
 const NAV = [
   ["/admin/dashboard", "Dashboard"],
@@ -215,8 +219,21 @@ export function empty(text) {
   return `<p class="empty">${esc(text)}</p>`;
 }
 
+const COORDINATOR_NAV = new Set(["/admin/dashboard", "/admin/calendar", "/admin/requests", "/admin/about"]);
+
 /**
- * @param {{ title: string, session: { name: string } | null, path?: string, body: string, notice?: string | null }} opts
+ * Event coordinators see the dashboard, calendar, event requests, and this guide.
+ * @param {{ roleId?: string } | null | undefined} session
+ */
+export function navItems(session) {
+  if (session?.roleId === "event_coordinator") {
+    return NAV.filter(([href]) => COORDINATOR_NAV.has(href));
+  }
+  return NAV;
+}
+
+/**
+ * @param {{ title: string, session: { name: string, roleId?: string } | null, path?: string, body: string, notice?: string | null }} opts
  */
 export function layout(opts) {
   const notice = typeof opts.notice === "string" ? resolveNotice(opts.notice) : null;
@@ -224,7 +241,7 @@ export function layout(opts) {
   const nav = opts.publicPage
     ? ""
     : opts.session
-      ? `<nav aria-label="Staff">${NAV.map(([href, label]) => {
+      ? `<nav aria-label="Staff">${navItems(opts.session).map(([href, label]) => {
           const on = path === href || path.startsWith(`${href}/`);
           const pending = Number(opts.session?.pendingRequests || 0);
           const text = href === "/admin/requests" && pending > 0 ? `${label} (${pending})` : label;
