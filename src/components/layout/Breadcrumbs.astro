@@ -34,7 +34,9 @@ let builtPath = '';
 for (const segment of segments) {
   builtPath += `/${segment}`;
   crumbs.push({
-    label: labelMap[segment] || segment.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+    label: /^\d{4}$/.test(segment)
+      ? `${segment} Events`
+      : labelMap[segment] || segment.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
     href: `${builtPath}/`,
   });
 }

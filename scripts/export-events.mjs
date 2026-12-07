@@ -34,6 +34,9 @@ for (const file of files) {
     category: field(block, "category"),
     listingOnly,
     href: pageUrl || (listingOnly ? "" : `/events/${id}/`),
+    blurb: field(block, "description"),
+    facebook: field(block, "facebook_url"),
+    address: field(block, "address"),
   });
 }
 
