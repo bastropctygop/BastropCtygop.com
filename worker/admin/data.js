@@ -751,11 +751,57 @@ export function strikePerson(db, actor, id) {
 export function restorePerson(db, actor, id) {
   return setStruck(db, actor, "people", PERSON_KEYS, "people", id, 0);
 }
-export function strikeEvent(db, actor, id) {
-  return setStruck(db, actor, "events", EVENT_KEYS, "events", id, 1);
+export async function strikeEvent(db, actor, id) {
+  const result = await setStruck(db, actor, "events", EVENT_KEYS, "events", id, 1);
+  if (result) await syncLinkedRequests(db, actor, id, 1);
+  return result;
 }
-export function restoreEvent(db, actor, id) {
-  return setStruck(db, actor, "events", EVENT_KEYS, "events", id, 0);
+export async function restoreEvent(db, actor, id) {
+  const result = await setStruck(db, actor, "events", EVENT_KEYS, "events", id, 0);
+  if (result) await syncLinkedRequests(db, actor, id, 0);
+  return result;
+}
+
+/**
+ * Keep the event request that published this calendar event in the same state.
+ * @param {D1Database} db
+ * @param {{ name: string, userId?: string | null }} actor
+ * @param {string} eventId
+ * @param {number} struck
+ */
+async function syncLinkedRequests(db, actor, eventId, struck) {
+  const listed = await db.prepare("SELECT id FROM event_requests WHERE event_id = ? AND struck != ?").bind(eventId, struck).all();
+  const ids = (listed.results || []).map((row) => String(row.id));
+  if (!ids.length) return;
+  const { now, by } = stamp(actor);
+  /** @type {D1PreparedStatement[]} */
+  const statements = [];
+  for (const id of ids) {
+    const current = await db.prepare("SELECT * FROM event_requests WHERE id = ?").bind(id).first();
+    if (!current || Number(current.struck) === struck) continue;
+    const after = {
+      ...current,
+      struck,
+      struck_at: struck ? now : null,
+      struck_by: struck ? by : null,
+      updated_at: now,
+      updated_by: by,
+    };
+    statements.push(
+      db.prepare(
+        "UPDATE event_requests SET struck = ?, struck_at = ?, struck_by = ?, updated_at = ?, updated_by = ? WHERE id = ?",
+      ).bind(after.struck, after.struck_at, after.struck_by, after.updated_at, after.updated_by, id),
+      revisionStatement(db, {
+        entityType: "event_requests",
+        entityId: id,
+        action: struck ? "strike" : "restore",
+        actor,
+        before: current,
+        after,
+      }),
+    );
+  }
+  if (statements.length) await db.batch(statements);
 }
 export function strikeSlot(db, actor, id) {
   return setStruck(db, actor, "slots", SLOT_KEYS, "slots", id, 1);

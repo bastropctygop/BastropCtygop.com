@@ -200,9 +200,10 @@ export const REMOVE_HELP = "Remove this item? It will stay visible, crossed out,
 
 /**
  * @param {string} action
+ * @param {string} [help]
  */
-export function removeControl(action) {
-  return `<form method="post" action="${esc(action)}">${hidden("_action", "strike")}<p class="help">${esc(REMOVE_HELP)}</p>${submit("Remove", "quiet")}</form>`;
+export function removeControl(action, help = REMOVE_HELP) {
+  return `<form method="post" action="${esc(action)}" onsubmit="return confirm('${esc(help)}')">${hidden("_action", "strike")}<p class="help">${esc(help)}</p>${submit("Remove", "quiet")}</form>`;
 }
 
 /**

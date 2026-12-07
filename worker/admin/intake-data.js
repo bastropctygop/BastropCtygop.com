@@ -2,7 +2,7 @@
  * Event requests and volunteer sign-ups. Writes are paired with a revision.
  * Struck rows stay in the database.
  */
-import { getEvent, updateEvent } from "./data.js";
+import { getEvent, restoreEvent, strikeEvent, updateEvent } from "./data.js";
 import { revisionStatement } from "./revisions.js";
 import { calendarTimes, hoursLabel } from "../intake-fields.js";
 
@@ -364,6 +364,13 @@ async function setRequestStruck(db, actor, id, struck) {
       after,
     }),
   ]);
+  if (current.event_id) {
+    const event = await getEvent(db, String(current.event_id));
+    if (event && Number(event.struck) !== struck) {
+      if (struck) await strikeEvent(db, actor, String(event.id));
+      else await restoreEvent(db, actor, String(event.id));
+    }
+  }
   return after;
 }
 
