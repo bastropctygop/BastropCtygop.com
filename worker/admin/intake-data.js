@@ -2,6 +2,7 @@
  * Event requests and volunteer sign-ups. Writes are paired with a revision.
  * Struck rows stay in the database.
  */
+import { getEvent, updateEvent } from "./data.js";
 import { revisionStatement } from "./revisions.js";
 import { calendarTimes, hoursLabel } from "../intake-fields.js";
 
@@ -188,7 +189,7 @@ function eventDescription(request) {
  */
 export async function updateEventRequest(db, actor, id, input) {
   const current = await getEventRequest(db, id);
-  if (!current || current.struck || current.status !== "pending") return null;
+  if (!current) return null;
   const before = pick(current, REQUEST_KEYS);
   const { now, by } = stamp(actor);
   const after = pick(
@@ -229,6 +230,25 @@ export async function updateEventRequest(db, actor, id, input) {
     ),
     revisionStatement(db, { entityType: "event_requests", entityId: id, action: "update", actor, before, after }),
   ]);
+  if (current.event_id) {
+    const event = await getEvent(db, String(current.event_id));
+    if (event) {
+      const times = calendarTimes({
+        event_date: String(after.event_date),
+        event_end_date: String(after.event_end_date || ""),
+        event_time: String(after.event_time || ""),
+      });
+      await updateEvent(db, actor, String(event.id), {
+        kind: after.category === "Monthly Meeting" ? "meeting" : "event",
+        title: after.title,
+        description: eventDescription(after),
+        location: after.location,
+        starts_at: times.startsAt,
+        ends_at: times.endsAt,
+        owner_id: event.owner_id,
+      });
+    }
+  }
   return after;
 }
 
