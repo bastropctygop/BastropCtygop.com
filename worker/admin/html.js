@@ -2,6 +2,7 @@
  * Server-rendered staff pages. Colors match the public site.
  */
 import { htmlResponse } from "./http.js";
+import { hasRole } from "./roles.js";
 
 export const PERSON_ROLES = [
   ["precinct_chair", "Precinct chair"],
@@ -220,16 +221,51 @@ export function empty(text) {
 }
 
 const COORDINATOR_NAV = new Set(["/admin/dashboard", "/admin/calendar", "/admin/requests", "/admin/about"]);
+const CHAIR_NAV = new Set([
+  "/admin/dashboard",
+  "/admin/calendar",
+  "/admin/office",
+  "/admin/people",
+  "/admin/hours",
+  "/admin/coverage",
+  "/admin/about",
+]);
 
 /**
- * Event coordinators see the dashboard, calendar, event requests, and this guide.
- * @param {{ roleId?: string } | null | undefined} session
+ * Links are the union of the signed-in account's roles. Admin sees every page.
+ * @param {{ roleId?: string, roleIds?: string[] } | null | undefined} session
  */
 export function navItems(session) {
-  if (session?.roleId === "event_coordinator") {
-    return NAV.filter(([href]) => COORDINATOR_NAV.has(href));
+  if (!session || hasRole(session, "admin")) return NAV;
+  const allow = new Set();
+  if (hasRole(session, "event_coordinator")) {
+    for (const href of COORDINATOR_NAV) allow.add(href);
   }
-  return NAV;
+  if (hasRole(session, "precinct_chair")) {
+    for (const href of CHAIR_NAV) allow.add(href);
+  }
+  if (!allow.size) return [];
+  return NAV.filter(([href]) => allow.has(href));
+}
+
+/**
+ * @param {string} roleId
+ */
+export function accountRoleLabel(roleId) {
+  if (roleId === "admin") return "Admin";
+  if (roleId === "event_coordinator") return "Event coordinator";
+  if (roleId === "precinct_chair") return "Precinct chair";
+  return roleLabel(roleId);
+}
+
+/**
+ * @param {string[] | string | null | undefined} roleIds
+ */
+export function roleBadges(roleIds) {
+  const list = Array.isArray(roleIds)
+    ? roleIds
+    : String(roleIds || "").split(",").map((item) => item.trim()).filter(Boolean);
+  return list.map((roleId) => `<span class="badge">${esc(accountRoleLabel(roleId))}</span>`).join(" ");
 }
 
 /**

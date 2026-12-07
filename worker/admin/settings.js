@@ -1,7 +1,7 @@
 import { listNotifications, listRoles, listUsers, setEmailsEnabled, setIntakeEmailsEnabled } from "./data.js";
 import { emailsEnabled, intakeEmailsEnabled } from "./mail.js";
 import { runNotifications } from "./notify.js";
-import { empty, esc, field, hidden, page, submit } from "./html.js";
+import { empty, esc, field, hidden, page, roleBadges, submit } from "./html.js";
 import { formChecked, formText, readForm, redirect } from "./http.js";
 import { chicagoParts, formatStamp, isDay } from "./time.js";
 
@@ -84,13 +84,13 @@ export async function settingsPage(ctx) {
     </div>
     <div class="card">
       <h2>Roles</h2>
-      <p class="help">Named admin accounts are created on the Users page. A precinct-chair login is still reserved for later.</p>
+      <p class="help">A login can hold more than one of these roles. Admin can do every task. Event Coordinator can review event requests.</p>
       <table class="stack"><thead><tr><th>Role</th><th>What it is for</th></tr></thead><tbody>
         ${roles.map((role) => `<tr><td data-label="Role">${esc(role.name)}</td><td data-label="What it is for">${esc(role.description)}</td></tr>`).join("")}
       </tbody></table>
       <h2>Logins</h2>
       <table class="stack"><thead><tr><th>Name</th><th>Role</th><th>Kind</th></tr></thead><tbody>
-        ${users.map((user) => `<tr><td data-label="Name">${esc(user.display_name)}</td><td data-label="Role">${esc(user.role_name)}</td><td data-label="Kind">${esc(user.login_kind)}</td></tr>`).join("")}
+        ${users.map((user) => `<tr><td data-label="Name">${esc(user.display_name)}</td><td data-label="Role">${roleBadges(user.role_ids)}</td><td data-label="Kind">${esc(user.login_kind)}</td></tr>`).join("")}
       </tbody></table>
     </div>`;
   return page({ title: "Settings", session: ctx.session, path: ctx.path, notice: ctx.url.searchParams.get("notice"), body });

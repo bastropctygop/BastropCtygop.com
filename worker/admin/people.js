@@ -21,6 +21,7 @@ import {
   removeControl,
   removedNote,
   responseLabel,
+  roleBadges,
   roleLabel,
   submit,
 } from "./html.js";
@@ -98,7 +99,7 @@ export async function peopleList(ctx) {
   const rows = people.length
     ? `<table class="stack"><thead><tr><th>Name</th><th>Role</th><th>Precinct</th><th>Contact</th><th>Trained</th></tr></thead><tbody>
       ${people.map((person) => `<tr class="${person.struck ? "struck" : ""}">
-        <td data-label="Name"><a href="/admin/people/${esc(person.id)}">${esc(person.name)}</a>${person.signup_status === "new" && !person.signup_struck ? ' <span class="badge">New</span>' : ""}${person.role === "event_coordinator" || person.coordinator_account ? ' <span class="badge">Event coordinator</span>' : ""}</td>
+        <td data-label="Name"><a href="/admin/people/${esc(person.id)}">${esc(person.name)}</a>${person.signup_status === "new" && !person.signup_struck ? ' <span class="badge">New</span>' : ""} ${roleBadges(person.account_roles)}</td>
         <td data-label="Role">${esc(roleLabel(person.role))}</td>
         <td data-label="Precinct">${esc(person.precinct || "—")}</td>
         <td data-label="Contact">${esc(person.email || person.phone || "—")}</td>

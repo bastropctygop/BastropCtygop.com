@@ -38,6 +38,7 @@ const LABELS = {
   display_name: "Display name",
   username: "Username",
   role_id: "Role",
+  roles: "Roles",
   login_kind: "Login",
   password_status: "Password",
   submitter_name: "Name",

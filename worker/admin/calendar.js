@@ -141,7 +141,7 @@ export async function coveragePage(ctx) {
   const events = await listEventsBetween(ctx.db, window.listStart, window.endLocal);
   const slots = await listSlotsBetween(ctx.db, window.listStart, window.endLocal);
   const eventById = new Map(events.map((event) => [event.id, event]));
-  const seesAll = ctx.session.roleId === "admin";
+  const seesAll = (ctx.session.roleIds || [ctx.session.roleId]).includes("admin");
   /** @type {Map<string, { owner: string, items: string[] }>} */
   const groups = new Map();
   for (const slot of slots) {

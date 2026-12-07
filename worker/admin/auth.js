@@ -3,6 +3,7 @@
  * A later per-chair login can use users.login_kind = 'individual' and users.password_hash.
  */
 import { singleLine } from "./http.js";
+import { primaryRole, sortRoles } from "./roles.js";
 
 const SESSION_SECONDS = 12 * 60 * 60;
 const FAILURE_WINDOW_MS = 15 * 60 * 1000;
@@ -220,6 +221,9 @@ export async function readSession(request, env, db) {
     .bind(data.u)
     .first();
   if (!user) return null;
+  const assigned = await db.prepare("SELECT role_id FROM user_roles WHERE user_id = ?").bind(user.id).all();
+  let roleIds = sortRoles((assigned.results || []).map((row) => String(row.role_id || "")));
+  if (!roleIds.length && user.role_id) roleIds = [String(user.role_id)];
   const namedAccount = user.login_kind !== "shared";
   const name = namedAccount
     ? singleLine(user.display_name, 80) || "Admin"
@@ -227,7 +231,8 @@ export async function readSession(request, env, db) {
   return {
     userId: String(user.id),
     name,
-    roleId: String(user.role_id),
+    roleId: primaryRole(roleIds) || String(user.role_id || ""),
+    roleIds,
     personId: user.person_id ? String(user.person_id) : null,
   };
 }
