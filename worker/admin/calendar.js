@@ -70,7 +70,7 @@ export async function calendarPage(ctx) {
     body += rows.length
       ? `<div class="card"><table class="stack"><thead><tr><th>When</th><th>What</th><th>Type</th><th>Owner</th><th>Sign up</th></tr></thead><tbody>${rows.map((event) => `<tr class="${event.struck ? "struck" : ""}">
           <td data-label="When">${esc(formatRange(event.starts_at, event.ends_at))}</td>
-          <td data-label="What"><a href="/admin/events/${esc(event.id)}">${esc(event.title)}</a>${event.location ? `<br><span class="meta">${esc(event.location)}</span>` : ""}</td>
+          <td data-label="What"><a href="/admin/events/${esc(event.id)}">${esc(event.title)}</a>${hasRole(ctx.session, "admin") || hasRole(ctx.session, "event_coordinator") ? ` · <a href="/admin/events/${esc(event.id)}">Edit</a>` : ""}${event.location ? `<br><span class="meta">${esc(event.location)}</span>` : ""}</td>
           <td data-label="Type">${esc(kindLabel(event.kind))}</td>
           <td data-label="Owner">${esc(event.owner_name || "—")}</td>
           <td data-label="Sign up">${event.struck ? "" : signupButtons(event.id)}</td>

@@ -221,7 +221,9 @@ export async function eventOne(ctx, id) {
       if (isUuid(signupId)) await removeEventSignup(ctx.db, signupId, ctx.session.name);
       return redirect(`/admin/events/${id}?notice=signup_removed`);
     }
-    if (!hasRole(ctx.session, "admin")) return redirect(`/admin/events/${id}?notice=forbidden`);
+    const canEdit = hasRole(ctx.session, "admin") || hasRole(ctx.session, "event_coordinator");
+    if (!canEdit) return redirect(`/admin/events/${id}?notice=forbidden`);
+    if (!hasRole(ctx.session, "admin") && action !== "save") return redirect(`/admin/events/${id}?notice=forbidden`);
     if (action === "strike") {
       await strikeEvent(ctx.db, actor, id);
       return redirect(`/admin/events/${id}?notice=struck`);
@@ -474,7 +476,25 @@ async function attendanceBlock(ctx, event) {
 }
 
 async function renderEvent(ctx, event, errors, status, extra = {}) {
-  if (!hasRole(ctx.session, "admin")) {
+  const canEdit = hasRole(ctx.session, "admin") || hasRole(ctx.session, "event_coordinator");
+  if (!hasRole(ctx.session, "admin") && canEdit) {
+    const [people, attendance] = await Promise.all([listPeople(ctx.db), attendanceBlock(ctx, event)]);
+    const body = `
+      <p class="meta"><a href="/admin/calendar">Calendar</a> · ${esc(kindLabel(event.kind))} · ${esc(formatRange(event.starts_at, event.ends_at))}</p>
+      <h1 class="${event.struck ? "struck" : ""}">${esc(event.title)}</h1>
+      <div class="card">${eventFields(event, errors, people, `/admin/events/${event.id}`, false)}</div>
+      ${attendance}
+      <p><a href="/admin/history/events/${esc(event.id)}">History</a></p>`;
+    return page({
+      title: event.title,
+      session: ctx.session,
+      path: ctx.path,
+      notice: ctx.url.searchParams.get("notice"),
+      status,
+      body,
+    });
+  }
+  if (!canEdit) {
     const attendance = await attendanceBlock(ctx, event);
     const body = `
       <p class="meta">${esc(kindLabel(event.kind))} · ${esc(formatRange(event.starts_at, event.ends_at))}</p>

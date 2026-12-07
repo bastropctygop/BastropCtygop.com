@@ -180,6 +180,58 @@ function eventDescription(request) {
  * @param {{ name: string, userId?: string | null }} actor
  * @param {string} id
  */
+/**
+ * @param {D1Database} db
+ * @param {{ name: string, userId?: string | null }} actor
+ * @param {string} id
+ * @param {Record<string, string>} input
+ */
+export async function updateEventRequest(db, actor, id, input) {
+  const current = await getEventRequest(db, id);
+  if (!current || current.struck || current.status !== "pending") return null;
+  const before = pick(current, REQUEST_KEYS);
+  const { now, by } = stamp(actor);
+  const after = pick(
+    {
+      ...before,
+      submitter_name: input.submitter_name,
+      submitter_email: input.submitter_email,
+      submitter_phone: input.submitter_phone,
+      organization: input.organization,
+      title: input.title,
+      category: input.category,
+      event_date: input.event_date,
+      event_end_date: input.event_end_date,
+      event_time: input.event_time,
+      location: input.location,
+      address: input.address,
+      description: input.description,
+      registration_url: input.registration_url,
+      notes: input.notes,
+      updated_at: now,
+      updated_by: by,
+    },
+    REQUEST_KEYS,
+  );
+  await db.batch([
+    db.prepare(
+      `UPDATE event_requests SET
+        submitter_name = ?, submitter_email = ?, submitter_phone = ?, organization = ?,
+        title = ?, category = ?, event_date = ?, event_end_date = ?, event_time = ?,
+        location = ?, address = ?, description = ?, registration_url = ?, notes = ?,
+        updated_at = ?, updated_by = ?
+       WHERE id = ?`,
+    ).bind(
+      after.submitter_name, after.submitter_email, after.submitter_phone, after.organization,
+      after.title, after.category, after.event_date, after.event_end_date, after.event_time,
+      after.location, after.address, after.description, after.registration_url, after.notes,
+      after.updated_at, after.updated_by, id,
+    ),
+    revisionStatement(db, { entityType: "event_requests", entityId: id, action: "update", actor, before, after }),
+  ]);
+  return after;
+}
+
 export async function approveEventRequest(db, actor, id) {
   const current = await getEventRequest(db, id);
   if (!current || current.struck || current.status !== "pending") return null;
