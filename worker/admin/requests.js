@@ -9,7 +9,7 @@ import {
   updateEventRequest,
 } from "./intake-data.js";
 import { EVENT_CATEGORIES, validateEventRequest } from "../intake-fields.js";
-import { empty, esc, field, hidden, page, removeControl, removedNote, submit } from "./html.js";
+import { REMOVE_HELP, empty, esc, field, hidden, page, removedNote, submit } from "./html.js";
 import { formBlock, formText, isUuid, readForm, redirect } from "./http.js";
 import { sendTransactionalEmail } from "./mail.js";
 import { hasRole } from "./roles.js";
@@ -85,7 +85,7 @@ export async function requestEdit(ctx, id) {
     return redirect("/admin/requests?notice=forbidden");
   }
   const current = await getEventRequest(ctx.db, id);
-  if (!current || current.struck || current.status !== "pending") return redirect(`/admin/requests#${id}`);
+  if (!current) return redirect(`/admin/requests#${id}`);
   /** @type {Record<string, string>} */
   let values = requestValues(current);
   /** @type {Record<string, string>} */
@@ -99,7 +99,7 @@ export async function requestEdit(ctx, id) {
       const actor = { name: ctx.session.name, userId: ctx.session.userId };
       const updated = await updateEventRequest(ctx.db, actor, id, values);
       if (!updated) return redirect(`/admin/requests#${id}`);
-      if (action === "save-approve") {
+      if (action === "save-approve" && current.status === "pending") {
         const result = await approveEventRequest(ctx.db, actor, id);
         const notice = result ? await approvalNotice(ctx.env, ctx.db, result.request) : "saved";
         return redirect(`/admin/requests?notice=${notice}#${id}`);
@@ -109,7 +109,7 @@ export async function requestEdit(ctx, id) {
   }
   const body = `
     <h1>Edit event request</h1>
-    <p class="meta"><a href="/admin/requests#${esc(id)}">Back to event requests</a>. Saving keeps it pending. Save &amp; approve publishes the edited details and emails the submitter those details.</p>
+    <p class="meta"><a href="/admin/requests#${esc(id)}">Back to event requests</a>. ${current.event_id ? "Saving updates this request and the live calendar event. The public page picks that up within about a minute. This does not send email." : current.status === "pending" ? "Saving keeps it pending. Save &amp; approve publishes the edited details and emails the submitter those details." : "Saving updates this request."}</p>
     <form method="post" action="/admin/requests/${esc(id)}/edit" class="card">
       <h2>Contact</h2>
       ${field({ label: "Name", name: "submitter_name", value: values.submitter_name, required: true, maxlength: 120, error: errors.submitter_name })}
@@ -129,7 +129,7 @@ export async function requestEdit(ctx, id) {
       ${field({ label: "Additional notes", name: "notes", value: values.notes, textarea: true, maxlength: 2000 })}
       <div class="actions">
         <button type="submit" name="_action" value="save">Save</button>
-        <button type="submit" name="_action" value="save-approve" class="secondary">Save &amp; approve</button>
+        ${current.status === "pending" ? `<button type="submit" name="_action" value="save-approve" class="secondary">Save &amp; approve</button>` : ""}
       </div>
     </form>`;
   return page({
@@ -251,12 +251,17 @@ function requestCard(row) {
   ].filter(([, value]) => value);
   const lines = details.map(([label, value]) => `<p><strong>${esc(label)}.</strong> ${esc(value)}</p>`).join("");
   const eventLink = row.event_id ? `<p><a href="/admin/events/${esc(row.event_id)}">Open the calendar event</a></p>` : "";
-  const actions = struck
+  const edit = `<a class="button secondary" href="/admin/requests/${esc(row.id)}/edit">Edit</a>`;
+  const approve = !struck && row.status === "pending"
+    ? `<form method="post" action="/admin/requests/${esc(row.id)}">${hidden("_action", "approve")}${submit("Add to the calendar")}</form>`
+    : "";
+  const removeOrRestore = struck
     ? `<form method="post" action="/admin/requests/${esc(row.id)}">${hidden("_action", "restore")}${submit("Restore", "secondary")}</form>`
-    : `${row.status === "pending" ? `<p class="actions"><a class="button secondary" href="/admin/requests/${esc(row.id)}/edit">Edit</a></p>
-        <form method="post" action="/admin/requests/${esc(row.id)}" class="actions">${hidden("_action", "approve")}${submit("Add to the calendar")}</form>
-        <form method="post" action="/admin/requests/${esc(row.id)}">${hidden("_action", "decline")}${field({ label: "Reason for declining", name: "decline_reason", textarea: true, maxlength: 1000, help: "Optional. Saved on this request." })}${submit("Decline", "secondary")}</form>` : ""}
-        ${removeControl(`/admin/requests/${row.id}`)}`;
+    : `<form method="post" action="/admin/requests/${esc(row.id)}">${hidden("_action", "strike")}${submit("Remove", "quiet")}</form>`;
+  const decline = !struck && row.status === "pending"
+    ? `<form method="post" action="/admin/requests/${esc(row.id)}">${hidden("_action", "decline")}${field({ label: "Reason for declining", name: "decline_reason", textarea: true, maxlength: 1000, help: "Optional. Saved on this request." })}${submit("Decline", "secondary")}</form>`
+    : "";
+  const actions = `<div class="actions">${edit}${approve}${removeOrRestore}</div>${struck ? "" : `<p class="help">${esc(REMOVE_HELP)}</p>`}${decline}`;
   return `<article id="${esc(row.id)}" class="${struck ? "struck" : ""}" style="scroll-margin-top:1rem;border-top:1px solid #E5E5E5;padding-top:0.75rem;margin-top:0.75rem">
     <h3>${esc(row.title)} <span class="badge">${esc(row.status)}</span></h3>
     ${struck ? removedNote(row.struck_by, row.struck_at ? formatStamp(row.struck_at) : "") : ""}
