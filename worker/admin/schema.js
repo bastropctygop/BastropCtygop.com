@@ -3,19 +3,22 @@
  * migrations/0002_user_accounts.sql once schema_version is still below 2,
  * then migrations/0003_intake.sql once schema_version is still below 3,
  * then migrations/0004_coordinator.sql once schema_version is still below 4,
- * then migrations/0005_user_roles.sql once schema_version is still below 5.
+ * then migrations/0005_user_roles.sql once schema_version is still below 5,
+ * then migrations/0006_event_signups.sql once schema_version is still below 6.
  */
 import schemaSql from "../../migrations/0001_admin.sql";
 import userAccountSql from "../../migrations/0002_user_accounts.sql";
 import intakeSql from "../../migrations/0003_intake.sql";
 import coordinatorSql from "../../migrations/0004_coordinator.sql";
 import userRolesSql from "../../migrations/0005_user_roles.sql";
+import eventSignupsSql from "../../migrations/0006_event_signups.sql";
 
 export const SCHEMA_SQL = schemaSql;
 export const USER_ACCOUNT_SQL = userAccountSql;
 export const INTAKE_SQL = intakeSql;
 export const COORDINATOR_SQL = coordinatorSql;
 export const USER_ROLES_SQL = userRolesSql;
+export const EVENT_SIGNUPS_SQL = eventSignupsSql;
 
 let ready = false;
 
@@ -109,6 +112,21 @@ export async function ensureSchema(db) {
     }
     await db
       .prepare("INSERT OR IGNORE INTO schema_version (version, applied_at) VALUES (5, ?)")
+      .bind(new Date().toISOString())
+      .run();
+    version = 5;
+  }
+  if (version < 6) {
+    for (const statement of splitSql(EVENT_SIGNUPS_SQL)) {
+      try {
+        await db.prepare(statement).run();
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "";
+        if (!/duplicate column|already exists/i.test(message)) throw error;
+      }
+    }
+    await db
+      .prepare("INSERT OR IGNORE INTO schema_version (version, applied_at) VALUES (6, ?)")
       .bind(new Date().toISOString())
       .run();
   }

@@ -26,6 +26,7 @@ import {
   submit,
 } from "./html.js";
 import { formBlock, formChecked, formText, isUuid, readForm, redirect } from "./http.js";
+import { hasRole } from "./roles.js";
 import { chicagoParts, formatRange, formatStamp, quarterWindow } from "./time.js";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -108,7 +109,7 @@ export async function peopleList(ctx) {
     </tbody></table>`
     : empty("No people match.");
   const body = `
-    <div class="actions" style="justify-content:space-between"><h1>People</h1><a class="button" href="/admin/people/new">Add person</a></div>
+    <div class="actions" style="justify-content:space-between"><h1>People</h1>${hasRole(ctx.session, "admin") ? `<a class="button" href="/admin/people/new">Add person</a>` : ""}</div>
     <p class="meta">${coordinators.length ? `Event coordinators: ${coordinators.map((person) => `${esc(person.display_name)}${person.email ? ` (${esc(person.email)})` : ""}`).join(", ")}. Assign this role on Users.` : "No event coordinator accounts yet. Assign that role on Users."}</p>
     <form method="get" action="/admin/people" class="card">
       ${field({ label: "Search", name: "q", value: ctx.url.searchParams.get("q") || "" })}
@@ -153,6 +154,7 @@ export async function peopleOne(ctx, id) {
   if (!person) return notFound(ctx.session, ctx.path);
   const actor = { name: ctx.session.name, userId: ctx.session.userId };
   if (ctx.request.method === "POST") {
+    if (!hasRole(ctx.session, "admin")) return redirect(`/admin/people/${id}?notice=forbidden`);
     const form = await readForm(ctx.request);
     const action = formText(form, "_action", 40);
     if (action === "strike") {
@@ -220,12 +222,13 @@ async function renderPerson(ctx, person, errors, status) {
   const strike = person.struck
     ? `<form method="post" action="/admin/people/${esc(person.id)}">${hidden("_action", "restore")}${submit("Restore", "secondary")}</form>`
     : removeControl(`/admin/people/${person.id}`);
+  const editor = hasRole(ctx.session, "admin");
   const body = `
-    <h1 class="${person.struck ? "struck" : ""}">${esc(person.name || "Person")}${signup && signup.status === "new" && !signup.struck ? ' <span class="badge">New</span>' : ""}</h1>
-    <p class="actions"><a href="/admin/history/people/${esc(person.id)}">History</a> ${strike}</p>
+    <h1 class="${person.struck ? "struck" : ""}">${esc(person.name || "Person")}${signup && signup.status === "new" && !signup.struck ? ' <span class="badge">New</span>' : ""} ${roleBadges(person.account_roles)}</h1>
+    ${editor ? `<p class="actions"><a href="/admin/history/people/${esc(person.id)}">History</a> ${strike}</p>` : `<p class="meta">${esc(roleLabel(person.role))} · ${esc(person.email || person.phone || "No contact")}</p>`}
     ${person.struck ? removedNote(person.struck_by, person.struck_at ? formatStamp(person.struck_at) : "") : ""}
-    ${signupNote}
-    <div class="card">${personForm(person, errors, `/admin/people/${esc(person.id)}`)}</div>
+    ${editor ? signupNote : signup ? `<p class="meta">Website sign-up: ${esc(signup.status)}. Interests: ${esc(signup.interests || "—")}. Availability: ${esc(signup.hours || "—")}.</p>` : ""}
+    ${editor ? `<div class="card">${personForm(person, errors, `/admin/people/${esc(person.id)}`)}</div>` : `<div class="card"><p>${esc(person.notes || "No notes.")}</p></div>`}
     <div class="grid">
       <section class="card"><h2>Next 3 months</h2>${assignments}</section>
       <section class="card"><h2>Meeting invitations</h2>${meetings}</section>

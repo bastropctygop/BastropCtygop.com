@@ -177,6 +177,85 @@ export async function updatePerson(db, actor, id, fields) {
   return after;
 }
 
+export function listEventAttendance(db, eventId) {
+  return all(
+    db,
+    `SELECT s.id, s.event_id, s.user_id, s.created_at, u.display_name
+     FROM event_signups s
+     JOIN users u ON u.id = s.user_id
+     WHERE s.event_id = ? AND s.struck = 0
+     ORDER BY s.created_at ASC, u.display_name COLLATE NOCASE ASC`,
+    [eventId],
+  );
+}
+
+export function listMyEventSignups(db, userId) {
+  return all(
+    db,
+    "SELECT event_id FROM event_signups WHERE user_id = ? AND struck = 0",
+    [userId],
+  );
+}
+
+/**
+ * @param {D1Database} db
+ * @param {string} eventId
+ * @param {string} userId
+ */
+export async function signUpForEvent(db, eventId, userId) {
+  const active = await first(
+    db,
+    "SELECT id FROM event_signups WHERE event_id = ? AND user_id = ? AND struck = 0",
+    [eventId, userId],
+  );
+  if (active) return { ok: true, already: true };
+  const struck = await first(
+    db,
+    "SELECT id FROM event_signups WHERE event_id = ? AND user_id = ? AND struck = 1 ORDER BY created_at DESC",
+    [eventId, userId],
+  );
+  const now = new Date().toISOString();
+  if (struck) {
+    await db.prepare(
+      "UPDATE event_signups SET struck = 0, struck_at = NULL, struck_by = NULL, created_at = ? WHERE id = ?",
+    ).bind(now, struck.id).run();
+    return { ok: true, already: false };
+  }
+  await db.prepare(
+    "INSERT INTO event_signups (id, event_id, user_id, created_at, struck) VALUES (?, ?, ?, ?, 0)",
+  ).bind(crypto.randomUUID(), eventId, userId, now).run();
+  return { ok: true, already: false };
+}
+
+/**
+ * @param {D1Database} db
+ * @param {string} eventId
+ * @param {string} userId
+ * @param {string} by
+ */
+export async function cancelMyEventSignup(db, eventId, userId, by) {
+  const now = new Date().toISOString();
+  const result = await db.prepare(
+    `UPDATE event_signups
+     SET struck = 1, struck_at = ?, struck_by = ?
+     WHERE event_id = ? AND user_id = ? AND struck = 0`,
+  ).bind(now, by, eventId, userId).run();
+  return Number(result.meta?.changes || 0) > 0;
+}
+
+/**
+ * @param {D1Database} db
+ * @param {string} signupId
+ * @param {string} by
+ */
+export async function removeEventSignup(db, signupId, by) {
+  const now = new Date().toISOString();
+  const result = await db.prepare(
+    "UPDATE event_signups SET struck = 1, struck_at = ?, struck_by = ? WHERE id = ? AND struck = 0",
+  ).bind(now, by, signupId).run();
+  return Number(result.meta?.changes || 0) > 0;
+}
+
 export function listEventsBetween(db, startLocal, endLocal) {
   return all(
     db,

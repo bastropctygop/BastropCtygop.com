@@ -1,6 +1,7 @@
 import { listEventsBetween, listSlotsBetween, recentRevisions } from "./data.js";
 import { countPendingEventRequests, listNewVolunteerSignups } from "./intake-data.js";
 import { empty, esc, kindLabel, page } from "./html.js";
+import { hasRole } from "./roles.js";
 import { chicagoParts, formatDay, formatMonth, formatRange, formatStamp, quarterWindow } from "./time.js";
 
 /**
@@ -51,13 +52,13 @@ export async function dashboardPage(ctx) {
     <p class="meta">Signed in as ${esc(ctx.session.name)}. Showing ${esc(formatDay(window.today))} through ${esc(formatMonth(window.months[2]))}.</p>
     <div class="grid">
       <section class="card"><h2>Upcoming</h2>${upcomingHtml}<p><a href="/admin/calendar">Open the calendar</a></p></section>
-      <section class="card"><h2>Open volunteer spots</h2>${openHtml}<p><a href="/admin/coverage">Coverage gaps</a></p></section>
+      <section class="card"><h2>Open volunteer spots</h2>${openHtml}${hasRole(ctx.session, "admin") ? `<p><a href="/admin/coverage">Coverage gaps</a></p>` : ""}</section>
       <section class="card"><h2>Meetings</h2>${meetingHtml}</section>
       <section class="card"><h2>Recent changes</h2>${changeHtml}</section>
-      <section class="card"><h2>Event requests</h2>${requestHtml}</section>
+      ${hasRole(ctx.session, "admin") || hasRole(ctx.session, "event_coordinator") ? `<section class="card"><h2>Event requests</h2>${requestHtml}</section>` : ""}
       <section class="card"><h2>New volunteer sign-ups</h2>${signupHtml}<p><a href="/admin/people?new=1">New sign-ups</a></p></section>
     </div>
-    <p class="actions"><a class="button" href="/admin/events/new">Add event</a> <a class="button secondary" href="/admin/people/new">Add person</a></p>`;
+    ${hasRole(ctx.session, "admin") ? `<p class="actions"><a class="button" href="/admin/events/new">Add event</a> <a class="button secondary" href="/admin/people/new">Add person</a></p>` : ""}`;
   return page({ title: "Dashboard", session: ctx.session, path: ctx.path, notice: ctx.url.searchParams.get("notice"), body });
 }
 

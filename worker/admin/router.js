@@ -113,15 +113,9 @@ function staffAllowed(session, path, method) {
  * @param {string} method
  */
 function chairAllowed(path, method) {
-  if (method === "GET" && ["/admin/dashboard", "/admin/calendar", "/admin/about", "/admin/coverage", "/admin/office", "/admin/people", "/admin/hours", "/admin/events"].includes(path)) {
-    return true;
-  }
-  if ((method === "GET" || method === "POST") && ["/admin/office", "/admin/people", "/admin/hours"].includes(path)) return true;
-  if (/^\/admin\/people\/(new|[0-9a-f-]{36})$/i.test(path)) return true;
-  if (/^\/admin\/hours\/[0-9a-f-]{36}$/i.test(path)) return true;
-  if (/^\/admin\/events\/(new|[0-9a-f-]{36})$/i.test(path)) return true;
-  if (method === "POST" && /^\/admin\/(slots|signups|invites)\/[0-9a-f-]{36}$/i.test(path)) return true;
-  if (method === "GET" && /^\/admin\/history\/(people|events|hours|slots|signups|invites)\/[A-Za-z0-9_-]{1,80}$/.test(path)) return true;
+  if (method === "GET" && (path === "/admin/dashboard" || path === "/admin/calendar" || path === "/admin/people")) return true;
+  if (method === "GET" && /^\/admin\/people\/[0-9a-f-]{36}$/i.test(path)) return true;
+  if (/^\/admin\/events\/[0-9a-f-]{36}$/i.test(path) && (method === "GET" || method === "POST")) return true;
   return false;
 }
 
@@ -130,7 +124,7 @@ function coordinatorAllowed(path, method) {
     return true;
   }
   if (/^\/admin\/requests\/[0-9a-f-]{36}$/i.test(path)) return method === "GET" || method === "POST";
-  if (method === "GET" && /^\/admin\/events\/[0-9a-f-]{36}$/i.test(path)) return true;
+  if (/^\/admin\/events\/[0-9a-f-]{36}$/i.test(path) && (method === "GET" || method === "POST")) return true;
   if (method === "GET" && /^\/admin\/history\/(event_requests|events)\/[A-Za-z0-9_-]{1,80}$/.test(path)) return true;
   return false;
 }

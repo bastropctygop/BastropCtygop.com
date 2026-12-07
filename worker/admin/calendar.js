@@ -9,10 +9,21 @@ import {
   listSlotsBetween,
 } from "./data.js";
 import { empty, esc, field, hidden, kindLabel, page, personOptions, submit } from "./html.js";
+import { hasRole } from "./roles.js";
 import { formText, isUuid, readForm, redirect } from "./http.js";
 import { chicagoParts, formatMonth, formatRange, monthGrid, quarterWindow } from "./time.js";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/**
+ * @param {string} eventId
+ */
+function signupButtons(eventId) {
+  return `<div class="cal-signup">
+    <form method="post" action="/admin/events/${esc(eventId)}">${hidden("_action", "self-signup")}${hidden("return", "/admin/calendar")}<button type="submit">Sign me up</button></form>
+    <form method="post" action="/admin/events/${esc(eventId)}">${hidden("_action", "self-cancel")}${hidden("return", "/admin/calendar")}<button type="submit" class="secondary">Cancel my sign-up</button></form>
+  </div>`;
+}
 
 /**
  * @param {string} ym
@@ -30,7 +41,7 @@ function renderMonth(ym, events, today) {
     if (!day) return `<div class="cal-day empty"></div>`;
     const items = (byDay.get(day) || []).map((event) => {
       const cls = ["cal-event", event.kind, event.struck ? "struck" : ""].filter(Boolean).join(" ");
-      return `<a class="${cls}" href="/admin/events/${esc(event.id)}" title="${esc(event.title)}">${esc(String(event.starts_at).slice(11, 16))} ${esc(event.title)}</a>`;
+      return `<a class="${cls}" href="/admin/events/${esc(event.id)}" title="${esc(event.title)}">${esc(String(event.starts_at).slice(11, 16))} ${esc(event.title)}</a>${event.struck ? "" : signupButtons(event.id)}`;
     }).join("");
     return `<div class="cal-day${day === today ? " today" : ""}"><span class="cal-num">${Number(day.slice(8))}</span>${items}</div>`;
   }).join("");
@@ -51,17 +62,18 @@ export async function calendarPage(ctx) {
     <a class="button ${view === "month" ? "" : "secondary"}" href="/admin/calendar?view=month">Month</a>
     <a class="button ${view === "list" ? "" : "secondary"}" href="/admin/calendar?view=list">List</a>
     <a class="button ${view === "person" ? "" : "secondary"}" href="/admin/calendar?view=person">By person</a>
-    <a class="button secondary" href="/admin/events/new">Add</a>
+    ${hasRole(ctx.session, "admin") ? `<a class="button secondary" href="/admin/events/new">Add</a>` : ""}
   </p>`;
   let body = `<h1>Calendar</h1><p class="meta">The next 3 months, in Central time. Removed items stay on the calendar, crossed out.</p>${tabs}`;
   if (view === "list") {
     const rows = events.filter((event) => String(event.starts_at) >= window.listStart);
     body += rows.length
-      ? `<div class="card"><table class="stack"><thead><tr><th>When</th><th>What</th><th>Type</th><th>Owner</th></tr></thead><tbody>${rows.map((event) => `<tr class="${event.struck ? "struck" : ""}">
+      ? `<div class="card"><table class="stack"><thead><tr><th>When</th><th>What</th><th>Type</th><th>Owner</th><th>Sign up</th></tr></thead><tbody>${rows.map((event) => `<tr class="${event.struck ? "struck" : ""}">
           <td data-label="When">${esc(formatRange(event.starts_at, event.ends_at))}</td>
           <td data-label="What"><a href="/admin/events/${esc(event.id)}">${esc(event.title)}</a>${event.location ? `<br><span class="meta">${esc(event.location)}</span>` : ""}</td>
           <td data-label="Type">${esc(kindLabel(event.kind))}</td>
           <td data-label="Owner">${esc(event.owner_name || "—")}</td>
+          <td data-label="Sign up">${event.struck ? "" : signupButtons(event.id)}</td>
         </tr>`).join("")}</tbody></table></div>`
       : `<div class="card">${empty("Nothing is scheduled in the next 3 months.")}</div>`;
   } else if (view === "person") {

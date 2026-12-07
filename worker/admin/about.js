@@ -17,7 +17,7 @@ const SECTIONS = [
     id: "signing-in",
     title: "Signing in",
     html: `
-      <p>The sign-in page asks for a username and a password. The password is not written down here. One account can hold more than one role at the same time, and access is the combination of those roles. <strong>Admin</strong> can do every task. <strong>Event Coordinator</strong> can use the dashboard, the calendar, and Event Requests, including Approve and Decline. Someone with both can do everything. A coordinator who is not also an admin does not open Users or Settings.</p>
+      <p>The sign-in page asks for a username and a password. The password is not written down here. One account can hold any combination of <strong>Admin</strong>, <strong>Event Coordinator</strong>, and <strong>Precinct Chair</strong>. Access is the combination of those roles. Admin can do every task. Event Coordinator can use the dashboard, the calendar, and Event Requests, including Approve and Decline. Precinct Chair can view the dashboard, the calendar, and People, and can sign up for events, but cannot edit people, approve requests, or open Users or Settings. Someone who has Admin as well can do everything.</p>
       <p>If you have a named account, type the username. Capitalization does not matter, and spaces around it are ignored. The password is case-sensitive. Spaces only at the very start or end of the password are removed. The change history uses the display name saved on that account. You do not type a separate name.</p>
       <p>Leave the username blank to use the shared office password. Then the optional <strong>Your name</strong> field is the label on the change history. If you leave that blank too, the history says Admin.</p>
       <p>After you sign in, you stay signed in for <strong>12 hours</strong>. Then you will need the password again.</p>
@@ -41,7 +41,8 @@ const SECTIONS = [
       </ul>
       <p>From here you can add an event or add a person.</p>
       <h3>Calendar</h3>
-      <p>Three ways to look at the same window: this month, next month, and the month after that. Times are Central.</p>
+      <p>The calendar covers this month, next month, and the month after that. Times are Central. Every signed-in account can use <strong>Sign me up</strong> and <strong>Cancel my sign-up</strong> on an event. The event page lists who signed up. An Admin or Event Coordinator can remove someone from that list. A Precinct Chair can view the calendar and People, and can change only their own sign-up. They cannot edit people, approve requests, or open Users or Settings.</p>
+      <p>An event or meeting that has not been removed also appears on the public events page, usually within a minute. Office shifts stay off that page. Approving a public event request adds that event to the calendar and to the public page.</p>
       <ul>
         <li><strong>Month</strong> shows a grid for each of those three months, including earlier days of the current month. Removed items stay on the day, crossed out.</li>
         <li><strong>List</strong> is a table of items from today forward, with the type and the owner.</li>
@@ -94,7 +95,7 @@ const SECTIONS = [
       </ul>
       <p>To turn reminder email on: open <strong>Settings</strong>, check <strong>Send notification email</strong>, and choose <strong>Save settings</strong>. Uncheck it and save again to turn email off.</p>
       <p>The second switch, <strong>Email admins on new event requests / volunteer sign-ups</strong>, is also off until a chair turns it on. When it is on, bastropctygop@gmail.com gets a message for a new volunteer sign-up, and the morning job lists sign-ups still marked New. That volunteer mail is not sent when the switch is off.</p>
-      <p>A new <strong>event request</strong> is different. As soon as the public form is submitted, every active admin or event coordinator who has an email on the Users page is notified, with the request details and a link to Event Requests. That note does not wait on either Settings switch. When someone clicks <strong>Add to the calendar</strong>, the person who submitted the event is emailed that it was approved, with the title, date, time, location, and a link to the public calendar. That approval email also ignores the switches. If the mail cannot be sent, the approval is still saved and the page says so.</p>
+      <p>A new <strong>event request</strong> is different. As soon as the public form is submitted, every active admin or event coordinator who has an email on the Users page is notified, once per address, with the request details and a link to Event Requests. Precinct chairs are not emailed. That note does not wait on either Settings switch. When someone clicks <strong>Add to the calendar</strong>, the person who submitted the event is emailed that it was approved, with the title, date, time, location, and a link to the public calendar. That approval email also ignores the switches. If the mail cannot be sent, the approval is still saved and the page says so.</p>
       <p><strong>Run dry run</strong> on Settings shows what the morning job would send for the date you pick. You can use the last day of a month to preview thank-you notes. A dry run never sends mail, even when the switch is on.</p>
       <p>The <strong>Email log</strong>, linked from Settings, lists messages that were sent or that failed. If the log says none have been sent, nobody has been emailed yet.</p>
       <p>On a meeting, <strong>Email RSVP links</strong> is separate from the morning job. It also waits until the switch is on, and it only emails guests who have an address.</p>`,
@@ -177,7 +178,7 @@ const SECTIONS = [
     id: "coming",
     title: "What's coming",
     html: `
-      <p>Named admin accounts are available on the Users page. A separate login for each precinct chair is still planned and is not available yet. The Precinct chair role is reserved for that later step. The shared office password still works when the username is left blank.</p>`,
+      <p>Named accounts are on the Users page. Check Admin, Event Coordinator, Precinct Chair, or any combination. The shared office password still works when the username is left blank, and that login stays an Admin.</p>`,
   },
   {
     id: "tips",
