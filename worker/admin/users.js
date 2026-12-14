@@ -6,7 +6,7 @@ import {
   setUserActive,
   setUserProfile,
 } from "./data.js";
-import { esc, field, hidden, notFound, page, roleBadges, submit } from "./html.js";
+import { esc, field, hidden, notFound, page, passwordInput, roleBadges, submit } from "./html.js";
 import { formChecked, formList, formText, isUuid, readForm, redirect } from "./http.js";
 import { hashPassword } from "./passwords.js";
 import { ACCOUNT_ROLES, sortRoles } from "./roles.js";
@@ -203,7 +203,7 @@ function renderUsers(ctx, users, values, errors, status) {
         </form>
         <form method="post" action="/admin/users/${esc(user.id)}" class="actions">
           ${hidden("_action", "reset-password")}
-          <input type="password" name="password" autocomplete="new-password" aria-label="New password for ${esc(user.username || user.display_name)}" placeholder="New password">
+          ${passwordInput({ name: "password", autocomplete: "new-password", ariaLabel: `New password for ${user.username || user.display_name}`, placeholder: "New password" })}
           ${submit("Reset password", "secondary")}
           ${errors[`password_${user.id}`] ? `<p class="error">${esc(errors[`password_${user.id}`])}</p>` : ""}
           ${errors[`active_${user.id}`] ? `<p class="error">${esc(errors[`active_${user.id}`])}</p>` : ""}
