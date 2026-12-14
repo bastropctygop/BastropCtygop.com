@@ -165,51 +165,7 @@ const precinctChairs = [
 
       </div>
 
-      <!-- Section: Official Map Viewer -->
       <div class="border-t border-gray-medium pt-12 lg:pt-16">
-        <div class="max-w-3xl mb-8">
-          <h2 class="text-2xl lg:text-3xl font-serif font-bold text-navy mb-3 uppercase tracking-tight">Official Bastrop County Precinct Map</h2>
-          <p class="text-base text-text-secondary">
-            This is the county’s current official map, <strong>Election Precincts and Congressional Districts</strong>, dated January 22, 2026. Drag to pan and use the buttons to zoom in on streets and boundary lines, including the northern precincts <strong>4023, 4024, 4025, and 4026</strong>, which are split between Congressional Districts 10 and 27.
-          </p>
-          <p class="text-sm text-text-secondary mt-3">
-            Source: Bastrop County, Election Precincts ArchE map, January 22, 2026, published by the Bastrop County Office of Information Technology.
-            <a href="/maps/bastrop-county-election-precincts-2026-01-22.pdf" class="font-semibold text-navy hover:text-red-primary underline" download>Download the full PDF</a>.
-            Congressional districts follow Texas Legislative Council <a href="https://redistricting.capitol.texas.gov/2020s_timeline" class="font-semibold text-navy hover:text-red-primary underline" target="_blank" rel="noopener noreferrer">Plan C2333</a>, the plan in effect for the 2026 elections.
-          </p>
-        </div>
-
-        <!-- Pan Zoom Window -->
-        <div class="relative w-full rounded-2xl border border-gray-medium shadow-lg bg-gray-50 overflow-hidden flex flex-col select-none mb-10 h-[500px] lg:h-[700px]">
-          
-          <!-- Image Zoom Area -->
-          <div class="flex-1 relative overflow-hidden cursor-grab active:cursor-grabbing" id="viewer-container">
-            <img
-              id="zoom-image"
-              src="/maps/bastrop-county-election-precincts-2026-01-22.jpg"
-              alt="Bastrop County election precincts and congressional districts map dated January 22, 2026. Congressional District 27 covers the county. A northern part of precincts 4023, 4024, 4025, and 4026 is Congressional District 10."
-              width="3960"
-              height="5280"
-              class="absolute h-[92%] w-auto max-w-none origin-center pointer-events-none select-none"
-              style="left: 50%; top: 50%; transform: translate(-50%, -50%) scale(1);"
-            />
-          </div>
-
-          <!-- Controls Toolbar Overlay -->
-          <div class="absolute bottom-4 right-4 flex flex-col gap-2 z-10 bg-white/90 backdrop-blur-sm p-2 rounded-xl shadow-md border border-gray-medium">
-            <button id="zoom-in" class="w-10 h-10 rounded-lg bg-white border border-gray-medium hover:bg-gray-light flex items-center justify-center font-bold text-lg text-navy shadow-sm transition-colors cursor-pointer" aria-label="Zoom In">+</button>
-            <button id="zoom-out" class="w-10 h-10 rounded-lg bg-white border border-gray-medium hover:bg-gray-light flex items-center justify-center font-bold text-lg text-navy shadow-sm transition-colors cursor-pointer" aria-label="Zoom Out">-</button>
-            <button id="zoom-reset" class="w-10 h-10 rounded-lg bg-white border border-gray-medium hover:bg-gray-light flex items-center justify-center text-xs font-bold text-navy shadow-sm transition-colors cursor-pointer" aria-label="Reset Map">Reset</button>
-          </div>
-
-          <div class="absolute bottom-4 left-4 z-10 bg-navy/90 backdrop-blur-sm text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow-md flex items-center gap-1.5">
-            <svg class="w-3.5 h-3.5 animate-pulse text-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122" />
-            </svg>
-            Click and drag to pan. Scroll or use buttons to zoom.
-          </div>
-        </div>
-
         <div class="bg-gray-light p-6 rounded-xl border border-gray-medium text-sm text-text-secondary leading-relaxed">
           <h3 class="font-bold text-navy mb-2 font-serif text-base uppercase">How to find your precinct number:</h3>
           <ol class="list-decimal pl-5 space-y-1.5">
@@ -346,7 +302,7 @@ const precinctChairs = [
         const children = pNum === '4021' ? '4026' : '4023, 4024, 4025';
         popupContent += `
           <div style="margin-top: 5px; padding-top: 5px; border-top: 1px dashed #ccc; font-size: 11px; color: #B72436; font-weight: 500;">
-            <strong>Note:</strong> Precincts ${children} were split from this area. Please consult the official map below to confirm your precinct.
+            <strong>Note:</strong> Precincts ${children} were split from this area. Check your voter registration card or BastropVotes.org to confirm your precinct.
           </div>
         `;
       }
@@ -599,103 +555,5 @@ const precinctChairs = [
 
     // Initial default select
     selectPrecinct('1003', false);
-  });
-</script>
-
-<!-- Script for Custom High-Res Image Pan/Zoom Viewer -->
-<script is:inline>
-  document.addEventListener('DOMContentLoaded', () => {
-    const container = document.getElementById('viewer-container');
-    const img = document.getElementById('zoom-image');
-    const btnIn = document.getElementById('zoom-in');
-    const btnOut = document.getElementById('zoom-out');
-    const btnReset = document.getElementById('zoom-reset');
-
-    if (!container || !img) return;
-
-    let scale = 1;
-    let panX = 0;
-    let panY = 0;
-    let isDragging = false;
-    let startX = 0;
-    let startY = 0;
-
-    // Apply Styles to image
-    function updateTransform() {
-      img.style.transform = `translate(calc(-50% + ${panX}px), calc(-50% + ${panY}px)) scale(${scale})`;
-    }
-
-    // Drag to Pan Handlers
-    container.addEventListener('mousedown', (e) => {
-      e.preventDefault();
-      isDragging = true;
-      startX = e.clientX - panX;
-      startY = e.clientY - panY;
-      container.classList.remove('cursor-grab');
-      container.classList.add('cursor-grabbing');
-    });
-
-    window.addEventListener('mousemove', (e) => {
-      if (!isDragging) return;
-      panX = e.clientX - startX;
-      panY = e.clientY - startY;
-      updateTransform();
-    });
-
-    window.addEventListener('mouseup', () => {
-      isDragging = false;
-      container.classList.remove('cursor-grabbing');
-      container.classList.add('cursor-grab');
-    });
-
-    // Touch Support for Mobile
-    container.addEventListener('touchstart', (e) => {
-      if (e.touches.length === 1) {
-        isDragging = true;
-        startX = e.touches[0].clientX - panX;
-        startY = e.touches[0].clientY - panY;
-      }
-    }, { passive: true });
-
-    container.addEventListener('touchmove', (e) => {
-      if (!isDragging || e.touches.length !== 1) return;
-      panX = e.touches[0].clientX - startX;
-      panY = e.touches[0].clientY - startY;
-      updateTransform();
-    }, { passive: true });
-
-    container.addEventListener('touchend', () => {
-      isDragging = false;
-    });
-
-    // Zoom Functions
-    btnIn.addEventListener('click', () => {
-      scale = Math.min(scale + 0.25, 4.0);
-      updateTransform();
-    });
-
-    btnOut.addEventListener('click', () => {
-      scale = Math.max(scale - 0.25, 0.5);
-      updateTransform();
-    });
-
-    btnReset.addEventListener('click', () => {
-      scale = 1;
-      panX = 0;
-      panY = 0;
-      updateTransform();
-    });
-
-    // Wheel to Zoom
-    container.addEventListener('wheel', (e) => {
-      e.preventDefault();
-      const zoomFactor = 0.1;
-      if (e.deltaY < 0) {
-        scale = Math.min(scale + zoomFactor, 4.0);
-      } else {
-        scale = Math.max(scale - zoomFactor, 0.5);
-      }
-      updateTransform();
-    }, { passive: false });
   });
 </script>
