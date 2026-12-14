@@ -21,6 +21,7 @@ import { eventCreate, eventOne, inviteOne, signupOne, slotOne } from "./events.j
 import { historyPage } from "./history.js";
 import { hoursOne, hoursPage } from "./hours.js";
 import { field, page, problem, submit } from "./html.js";
+import { PASSWORD_TOGGLE_SCRIPT } from "./password-toggle-script.js";
 import { hasRole } from "./roles.js";
 import { formText, isUuid, jsonResponse, readForm, redirect } from "./http.js";
 import { verifyPassword } from "./passwords.js";
@@ -45,6 +46,16 @@ export async function handleAdminRequest(request, env) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
   try {
+    if (path === "/admin/assets/password-toggle.js" && request.method === "GET") {
+      return new Response(PASSWORD_TOGGLE_SCRIPT, {
+        headers: {
+          "Content-Type": "application/javascript; charset=utf-8",
+          "Cache-Control": "public, max-age=300",
+          "X-Content-Type-Options": "nosniff",
+          "X-Robots-Tag": "noindex, nofollow",
+        },
+      });
+    }
     if (!env.DB) return problem("The staff database is not connected.", 500);
     await ensureSchema(env.DB);
     const db = env.DB;
