@@ -3,35 +3,32 @@ import PageLayout from '../../layouts/PageLayout.astro';
 import precinctsGeojson from '../../data/precincts-geojson.json';
 import { contactByPrecinct } from '../../lib/contacts';
 
-// Congressional districts follow Plan C2333, in effect for the 2026 elections.
-// Every precinct is in District 27 except 4023–4026, which the plan and the
-// county map split between District 10 and District 27.
 const precinctChairs = [
-  { precinct: '1001', name: 'Vacant', vacant: true, district: '27' },
-  { precinct: '1002', name: 'Vacant', vacant: true, district: '27' },
-  { precinct: '1003', name: 'Cathy Martinez', district: '27' },
-  { precinct: '1004', name: 'Debbie Denny', district: '27' },
-  { precinct: '1006', name: 'Michael Dickson', district: '27' },
-  { precinct: '1007', name: 'Monica Carson', district: '27' },
-  { precinct: '1008', name: 'Lesley Guthrie', district: '27' },
-  { precinct: '1009', name: 'Kim Casper', district: '27' },
-  { precinct: '2010', name: 'Chris Kirby', district: '27' },
-  { precinct: '2011', name: 'Beverly Watts', district: '27' },
-  { precinct: '2012', name: 'Vacant', vacant: true, district: '27' },
-  { precinct: '2013', name: 'Doug Kelsay', district: '27' },
-  { precinct: '2014', name: 'Shari Wyatt', district: '27' },
-  { precinct: '2015', name: 'Debra Wilson', district: '27' },
-  { precinct: '2016', name: 'James Page', district: '27' },
-  { precinct: '3017', name: 'Mark L. Torrey', district: '27' },
-  { precinct: '3018', name: 'Sue Beck', district: '27' },
-  { precinct: '3019', name: 'Debra Carter', district: '27' },
-  { precinct: '3020', name: 'Vacant', vacant: true, district: '27' },
-  { precinct: '4021', name: 'Amber Wilson', district: '27', note: 'Split in 2023' },
-  { precinct: '4022', name: 'Vacant', vacant: true, note: 'Resigned 06/2026', district: '27' },
-  { precinct: '4023', name: 'Cliff Sparks', district: '10 & 27' },
-  { precinct: '4024', name: 'Vacant', vacant: true, district: '10 & 27' },
-  { precinct: '4025', name: 'Vacant', vacant: true, district: '10 & 27' },
-  { precinct: '4026', name: 'Vacant', vacant: true, district: '10 & 27' },
+  { precinct: '1001', name: 'Vacant', vacant: true },
+  { precinct: '1002', name: 'Vacant', vacant: true },
+  { precinct: '1003', name: 'Cathy Martinez' },
+  { precinct: '1004', name: 'Debbie Denny' },
+  { precinct: '1006', name: 'Michael Dickson' },
+  { precinct: '1007', name: 'Monica Carson' },
+  { precinct: '1008', name: 'Lesley Guthrie' },
+  { precinct: '1009', name: 'Kim Casper' },
+  { precinct: '2010', name: 'Chris Kirby' },
+  { precinct: '2011', name: 'Beverly Watts' },
+  { precinct: '2012', name: 'Vacant', vacant: true },
+  { precinct: '2013', name: 'Doug Kelsay' },
+  { precinct: '2014', name: 'Shari Wyatt' },
+  { precinct: '2015', name: 'Debra Wilson' },
+  { precinct: '2016', name: 'James Page' },
+  { precinct: '3017', name: 'Mark L. Torrey' },
+  { precinct: '3018', name: 'Sue Beck' },
+  { precinct: '3019', name: 'Debra Carter' },
+  { precinct: '3020', name: 'Vacant', vacant: true },
+  { precinct: '4021', name: 'Amber Wilson', note: 'Split in 2023' },
+  { precinct: '4022', name: 'Vacant', vacant: true, note: 'Resigned 06/2026' },
+  { precinct: '4023', name: 'Cliff Sparks' },
+  { precinct: '4024', name: 'Vacant', vacant: true },
+  { precinct: '4025', name: 'Vacant', vacant: true },
+  { precinct: '4026', name: 'Vacant', vacant: true },
 ].map((chair) => ({
   ...chair,
   slug: chair.vacant ? '' : contactByPrecinct(chair.precinct)?.slug || '',
@@ -118,12 +115,9 @@ const precinctChairs = [
                 </div>
                 <!-- Details -->
                 <div class="flex-1 min-w-0">
-                  <div class="flex items-center justify-between gap-1">
-                    <h3 class={`font-bold text-sm truncate ${chair.vacant ? 'text-text-muted font-medium' : 'text-text-primary group-hover:text-navy transition-colors'}`}>
-                      {chair.vacant ? 'Vacant Precinct' : chair.name}
-                    </h3>
-                    <span class="text-[9px] font-bold text-text-muted bg-gray-light px-1.5 py-0.5 rounded shrink-0 uppercase">CD {chair.district}</span>
-                  </div>
+                  <h3 class={`font-bold text-sm truncate ${chair.vacant ? 'text-text-muted font-medium' : 'text-text-primary group-hover:text-navy transition-colors'}`}>
+                    {chair.vacant ? 'Vacant Precinct' : chair.name}
+                  </h3>
                   <div class="flex justify-between items-center mt-1">
                     <span class="text-xs text-text-secondary truncate">
                       {chair.vacant ? 'Interested? Contact BCRP' : 'Precinct chair'}
@@ -153,14 +147,9 @@ const precinctChairs = [
           <div id="map" class="w-full h-[500px] lg:h-[600px] rounded-xl border border-gray-medium shadow-md z-0"></div>
           
           <!-- Quick Legend/Tips -->
-          <div class="mt-3 bg-white p-3 rounded-lg border border-gray-medium text-xs text-text-secondary flex flex-wrap justify-between items-center gap-4 shadow-sm">
-            <p class="font-medium max-w-xl">
-              Under Plan C2333, in effect for the 2026 elections, Bastrop County is in <strong>Congressional District 27</strong>. Precincts 4023, 4024, 4025, and 4026 are split with <strong>Congressional District 10</strong>. Colors on this map mark precincts, not congressional districts. Boundaries are the Texas Legislative Council 2026 primary voting precincts, collected from Bastrop County.
-            </p>
-            <p class="text-text-muted text-[11px] italic">
-              Hover over precincts to highlight; click to view contact details or show them in the sidebar list.
-            </p>
-          </div>
+          <p class="mt-3 text-text-muted text-[11px] italic">
+            Hover over precincts to highlight; click to view contact details or show them in the sidebar list.
+          </p>
         </div>
 
       </div>
@@ -294,7 +283,6 @@ const precinctChairs = [
         <div style="font-family: sans-serif; font-size: 13px; line-height: 1.4; color: #1a1a1a;">
           <h4 style="margin: 0 0 5px; font-weight: bold; color: #0d3b66; font-size: 14px;">Precinct ${escapeHtml(pNum)}</h4>
           ${chair.name && !chair.vacant ? `<p style="margin: 0 0 4px;"><strong>Chair:</strong> ${escapeHtml(chair.name)}</p>` : ''}
-          <p style="margin: 0 0 8px;"><strong>US Congress:</strong> ${String(chair.district || '').includes('&') ? 'Districts ' + escapeHtml(chair.district) + ' (this precinct is split)' : 'District ' + escapeHtml(chair.district || 'N/A')}</p>
           ${contactLink}
       `;
 
