@@ -236,7 +236,7 @@ export const REMOVE_HELP = "Remove this item? It will stay visible, crossed out,
  * @param {string} [help]
  */
 export function removeControl(action, help = REMOVE_HELP) {
-  return `<form method="post" action="${esc(action)}" onsubmit="return confirm('${esc(help)}')">${hidden("_action", "strike")}<p class="help">${esc(help)}</p>${submit("Remove", "quiet")}</form>`;
+  return `<form method="post" action="${esc(action)}" data-confirm="${esc(help)}">${hidden("_action", "strike")}<p class="help">${esc(help)}</p>${submit("Remove", "quiet")}</form>`;
 }
 
 /**
@@ -420,38 +420,7 @@ export function layout(opts) {
     ${banner}
     ${opts.body}
   </main>
-  <script>
-    document.addEventListener("click", (event) => {
-      const button = event.target.closest(".password-toggle");
-      if (!button) return;
-      const field = button.closest(".password-field");
-      const input = field && field.querySelector("input");
-      if (!input) return;
-      const show = input.type === "password";
-      input.type = show ? "text" : "password";
-      button.setAttribute("aria-pressed", show ? "true" : "false");
-      button.setAttribute("aria-label", show ? "Hide password" : "Show password");
-      const open = button.querySelector(".icon-show");
-      const shut = button.querySelector(".icon-hide");
-      if (open) open.hidden = show;
-      if (shut) shut.hidden = !show;
-    });
-    document.addEventListener("submit", (event) => {
-      const form = event.target;
-      if (!(form instanceof HTMLFormElement)) return;
-      form.querySelectorAll(".password-field input").forEach((input) => {
-        input.type = "password";
-      });
-      form.querySelectorAll(".password-toggle").forEach((button) => {
-        button.setAttribute("aria-pressed", "false");
-        button.setAttribute("aria-label", "Show password");
-        const open = button.querySelector(".icon-show");
-        const shut = button.querySelector(".icon-hide");
-        if (open) open.hidden = false;
-        if (shut) shut.hidden = true;
-      });
-    });
-  </script>
+  <script src="/admin/assets/password-toggle.js" defer></script>
 </body>
 </html>`;
 }

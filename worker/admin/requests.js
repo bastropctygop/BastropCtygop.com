@@ -260,7 +260,7 @@ function requestCard(row) {
     : REMOVE_HELP;
   const removeOrRestore = struck
     ? `<form method="post" action="/admin/requests/${esc(row.id)}">${hidden("_action", "restore")}${submit("Restore", "secondary")}</form>`
-    : `<form method="post" action="/admin/requests/${esc(row.id)}" onsubmit="return confirm('${esc(removeHelp)}')">${hidden("_action", "strike")}${submit("Remove", "quiet")}</form>`;
+    : `<form method="post" action="/admin/requests/${esc(row.id)}" data-confirm="${esc(removeHelp)}">${hidden("_action", "strike")}${submit("Remove", "quiet")}</form>`;
   const decline = !struck && row.status === "pending"
     ? `<form method="post" action="/admin/requests/${esc(row.id)}">${hidden("_action", "decline")}${field({ label: "Reason for declining", name: "decline_reason", textarea: true, maxlength: 1000, help: "Optional. Saved on this request." })}${submit("Decline", "secondary")}</form>`
     : "";
