@@ -52,13 +52,6 @@
     "precinct": "1003"
   },
   {
-    "slug": "debbie-denny",
-    "name": "Debbie Denny",
-    "label": "Precinct 1004 Chair",
-    "groups": ["precinct"],
-    "precinct": "1004"
-  },
-  {
     "slug": "michael-dickson",
     "name": "Michael Dickson",
     "label": "Precinct 1006 Chair",

@@ -7,7 +7,7 @@ const precinctChairs = [
   { precinct: '1001', name: 'Vacant', vacant: true },
   { precinct: '1002', name: 'Vacant', vacant: true },
   { precinct: '1003', name: 'Cathy Martinez' },
-  { precinct: '1004', name: 'Debbie Denny' },
+  { precinct: '1004', name: 'Vacant', vacant: true },
   { precinct: '1006', name: 'Michael Dickson' },
   { precinct: '1007', name: 'Monica Carson' },
   { precinct: '1008', name: 'Lesley Guthrie' },
@@ -98,7 +98,7 @@ const precinctChairs = [
 
           <!-- Precinct Cards Scroll List -->
           <div class="flex-1 overflow-y-auto pr-2 space-y-2 max-h-[460px] lg:max-h-none border border-gray-medium rounded-xl p-2 bg-white" id="sidebar-list">
-            {precinctChairs.filter(c => !c.vacant).map((chair) => (
+            {precinctChairs.map((chair) => (
               <div
                 data-precinct={chair.precinct}
                 data-search={ `${chair.precinct} ${chair.name.toLowerCase()} ${chair.vacant ? 'vacant' : ''}` }

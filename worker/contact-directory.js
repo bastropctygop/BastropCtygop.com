@@ -26,7 +26,6 @@ export const CONTACT_DIRECTORY = {
   "reed-lewis": PARTY_INBOX,
   "cliff-sparks": "dewar9893@mypacks.net",
   "cathy-martinez": "cathymartinez141@gmail.com",
-  "debbie-denny": "ddenny001@gmail.com",
   "michael-dickson": "mike@goofythat.com",
   // The chairs page listed monicamcarson@yahoo.com. The map and precinct
   // finder listed precinctchair1007@bastropctygop.com. Mail goes to the
