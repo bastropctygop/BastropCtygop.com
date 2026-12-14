@@ -3,32 +3,35 @@ import PageLayout from '../../layouts/PageLayout.astro';
 import precinctsGeojson from '../../data/precincts-geojson.json';
 import { contactByPrecinct } from '../../lib/contacts';
 
+// Congressional districts follow Plan C2333, in effect for the 2026 elections.
+// Every precinct is in District 27 except 4023–4026, which the plan and the
+// county map split between District 10 and District 27.
 const precinctChairs = [
-  { precinct: '1001', name: 'Vacant', vacant: true, district: '10' },
-  { precinct: '1002', name: 'Vacant', vacant: true, district: '10' },
-  { precinct: '1003', name: 'Cathy Martinez', district: '10' },
-  { precinct: '1004', name: 'Debbie Denny', district: '10' },
-  { precinct: '1006', name: 'Michael Dickson', district: '10' },
+  { precinct: '1001', name: 'Vacant', vacant: true, district: '27' },
+  { precinct: '1002', name: 'Vacant', vacant: true, district: '27' },
+  { precinct: '1003', name: 'Cathy Martinez', district: '27' },
+  { precinct: '1004', name: 'Debbie Denny', district: '27' },
+  { precinct: '1006', name: 'Michael Dickson', district: '27' },
   { precinct: '1007', name: 'Monica Carson', district: '27' },
   { precinct: '1008', name: 'Lesley Guthrie', district: '27' },
   { precinct: '1009', name: 'Kim Casper', district: '27' },
-  { precinct: '2010', name: 'Chris Kirby', district: '10' },
+  { precinct: '2010', name: 'Chris Kirby', district: '27' },
   { precinct: '2011', name: 'Beverly Watts', district: '27' },
-  { precinct: '2012', name: 'Vacant', vacant: true, district: '10' },
-  { precinct: '2013', name: 'Doug Kelsay', district: '10' },
-  { precinct: '2014', name: 'Shari Wyatt', district: '10' },
-  { precinct: '2015', name: 'Debra Wilson', district: '10' },
-  { precinct: '2016', name: 'James Page', district: '10' },
+  { precinct: '2012', name: 'Vacant', vacant: true, district: '27' },
+  { precinct: '2013', name: 'Doug Kelsay', district: '27' },
+  { precinct: '2014', name: 'Shari Wyatt', district: '27' },
+  { precinct: '2015', name: 'Debra Wilson', district: '27' },
+  { precinct: '2016', name: 'James Page', district: '27' },
   { precinct: '3017', name: 'Mark L. Torrey', district: '27' },
   { precinct: '3018', name: 'Sue Beck', district: '27' },
   { precinct: '3019', name: 'Debra Carter', district: '27' },
   { precinct: '3020', name: 'Vacant', vacant: true, district: '27' },
-  { precinct: '4021', name: 'Amber Wilson', district: '10', note: 'Split in 2023' },
-  { precinct: '4022', name: 'Vacant', vacant: true, note: 'Resigned 06/2026', district: '10' },
-  { precinct: '4023', name: 'Cliff Sparks', district: '10', parent: '4022' },
-  { precinct: '4024', name: 'Vacant', vacant: true, district: '10', parent: '4022' },
-  { precinct: '4025', name: 'Vacant', vacant: true, district: '10', parent: '4022' },
-  { precinct: '4026', name: 'Vacant', vacant: true, district: '10', parent: '4021' },
+  { precinct: '4021', name: 'Amber Wilson', district: '27', note: 'Split in 2023' },
+  { precinct: '4022', name: 'Vacant', vacant: true, note: 'Resigned 06/2026', district: '27' },
+  { precinct: '4023', name: 'Cliff Sparks', district: '10 & 27', parent: '4022' },
+  { precinct: '4024', name: 'Vacant', vacant: true, district: '10 & 27', parent: '4022' },
+  { precinct: '4025', name: 'Vacant', vacant: true, district: '10 & 27', parent: '4022' },
+  { precinct: '4026', name: 'Vacant', vacant: true, district: '10 & 27', parent: '4021' },
 ].map((chair) => ({
   ...chair,
   slug: chair.vacant ? '' : contactByPrecinct(chair.precinct)?.slug || '',
@@ -151,10 +154,9 @@ const precinctChairs = [
           
           <!-- Quick Legend/Tips -->
           <div class="mt-3 bg-white p-3 rounded-lg border border-gray-medium text-xs text-text-secondary flex flex-wrap justify-between items-center gap-4 shadow-sm">
-            <div class="flex gap-4">
-              <span class="flex items-center gap-1.5 font-medium"><span class="w-3.5 h-3.5 rounded bg-red-primary opacity-60 border border-red-dark"></span> Congressional District 10</span>
-              <span class="flex items-center gap-1.5 font-medium"><span class="w-3.5 h-3.5 rounded bg-navy opacity-60 border border-navy-dark"></span> Congressional District 27</span>
-            </div>
+            <p class="font-medium max-w-xl">
+              Under Plan C2333, in effect for the 2026 elections, Bastrop County is in <strong>Congressional District 27</strong>. Precincts 4023, 4024, 4025, and 4026 are split with <strong>Congressional District 10</strong>. Colors on this map mark precincts, not congressional districts.
+            </p>
             <p class="text-text-muted text-[11px] italic">
               Hover over precincts to highlight; click to view contact details or show them in the sidebar list.
             </p>
@@ -168,7 +170,12 @@ const precinctChairs = [
         <div class="max-w-3xl mb-8">
           <h2 class="text-2xl lg:text-3xl font-serif font-bold text-navy mb-3 uppercase tracking-tight">Official Bastrop County Precinct Map</h2>
           <p class="text-base text-text-secondary">
-            Below is the official 2026 Bastrop County Election Precinct Map. Use the control panel below to zoom, pan, and inspect exact boundary lines and roads down to the street level. This is particularly useful for verifying boundaries in recently split northern precincts (<strong>4023, 4024, 4025, and 4026</strong>).
+            This is the county’s current official map, <strong>Election Precincts and Congressional Districts</strong>, dated January 22, 2026. Drag to pan and use the buttons to zoom in on streets and boundary lines, including the northern precincts <strong>4023, 4024, 4025, and 4026</strong>, which are split between Congressional Districts 10 and 27.
+          </p>
+          <p class="text-sm text-text-secondary mt-3">
+            Source: Bastrop County, Election Precincts ArchE map, January 22, 2026, published by the Bastrop County Office of Information Technology.
+            <a href="/maps/bastrop-county-election-precincts-2026-01-22.pdf" class="font-semibold text-navy hover:text-red-primary underline" download>Download the full PDF</a>.
+            Congressional districts follow Texas Legislative Council <a href="https://redistricting.capitol.texas.gov/2020s_timeline" class="font-semibold text-navy hover:text-red-primary underline" target="_blank" rel="noopener noreferrer">Plan C2333</a>, the plan in effect for the 2026 elections.
           </p>
         </div>
 
@@ -179,9 +186,11 @@ const precinctChairs = [
           <div class="flex-1 relative overflow-hidden cursor-grab active:cursor-grabbing" id="viewer-container">
             <img
               id="zoom-image"
-              src="/images/election-precincts-map.png"
-              alt="Official Bastrop County Election Precincts Map"
-              class="absolute origin-center max-w-none transition-transform duration-75 pointer-events-none select-none"
+              src="/maps/bastrop-county-election-precincts-2026-01-22.jpg"
+              alt="Bastrop County election precincts and congressional districts map dated January 22, 2026. Congressional District 27 covers the county. A northern part of precincts 4023, 4024, 4025, and 4026 is Congressional District 10."
+              width="3960"
+              height="5280"
+              class="absolute h-[92%] w-auto max-w-none origin-center pointer-events-none select-none"
               style="left: 50%; top: 50%; transform: translate(-50%, -50%) scale(1);"
             />
           </div>
@@ -329,7 +338,7 @@ const precinctChairs = [
         <div style="font-family: sans-serif; font-size: 13px; line-height: 1.4; color: #1a1a1a;">
           <h4 style="margin: 0 0 5px; font-weight: bold; color: #0d3b66; font-size: 14px;">Precinct ${escapeHtml(pNum)}</h4>
           ${chair.name && !chair.vacant ? `<p style="margin: 0 0 4px;"><strong>Chair:</strong> ${escapeHtml(chair.name)}</p>` : ''}
-          <p style="margin: 0 0 8px;"><strong>US Congress:</strong> District ${escapeHtml(chair.district || 'N/A')}</p>
+          <p style="margin: 0 0 8px;"><strong>US Congress:</strong> ${String(chair.district || '').includes('&') ? 'Districts ' + escapeHtml(chair.district) + ' (this precinct is split)' : 'District ' + escapeHtml(chair.district || 'N/A')}</p>
           ${contactLink}
       `;
 
