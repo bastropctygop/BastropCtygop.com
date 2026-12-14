@@ -143,7 +143,7 @@ export function notFound(session, path) {
 }
 
 /**
- * @param {{ label: string, name: string, value?: unknown, type?: string, help?: string, error?: string, required?: boolean, options?: { value: string, label: string }[], textarea?: boolean, checked?: boolean, maxlength?: number, min?: string | number, max?: string | number, step?: string, autocomplete?: string }} opts
+ * @param {{ label: string, name: string, value?: unknown, type?: string, help?: string, error?: string, required?: boolean, options?: { value: string, label: string }[], textarea?: boolean, checked?: boolean, maxlength?: number, min?: string | number, max?: string | number, step?: string, autocomplete?: string, ariaLabel?: string, placeholder?: string }} opts
  */
 export function field(opts) {
   const id = opts.name;
@@ -174,9 +174,42 @@ export function field(opts) {
     const max = opts.max != null ? ` max="${esc(opts.max)}"` : "";
     const maxlength = opts.maxlength ? ` maxlength="${Number(opts.maxlength)}"` : "";
     const autocomplete = opts.autocomplete ? ` autocomplete="${esc(opts.autocomplete)}"` : "";
-    control = `<input id="${esc(id)}" name="${esc(opts.name)}" type="${esc(type)}" value="${esc(opts.value || "")}"${required}${step}${min}${max}${maxlength}${autocomplete}>`;
+    if (type === "password") {
+      control = passwordInput({
+        id,
+        name: opts.name,
+        value: opts.value || "",
+        required: Boolean(opts.required),
+        maxlength: opts.maxlength,
+        autocomplete: opts.autocomplete,
+        ariaLabel: opts.ariaLabel,
+        placeholder: opts.placeholder,
+      });
+    } else {
+      control = `<input id="${esc(id)}" name="${esc(opts.name)}" type="${esc(type)}" value="${esc(opts.value || "")}"${required}${step}${min}${max}${maxlength}${autocomplete}>`;
+    }
   }
   return `<div class="form-row">${label}${control}${help}${error}</div>`;
+}
+
+/**
+ * Password field with a show/hide control. The value stays a password input until someone chooses to show it.
+ * @param {{ id?: string, name: string, value?: unknown, required?: boolean, maxlength?: number, autocomplete?: string, ariaLabel?: string, placeholder?: string }} opts
+ */
+export function passwordInput(opts) {
+  const id = opts.id ? ` id="${esc(opts.id)}"` : "";
+  const required = opts.required ? " required" : "";
+  const maxlength = opts.maxlength ? ` maxlength="${Number(opts.maxlength)}"` : "";
+  const autocomplete = opts.autocomplete ? ` autocomplete="${esc(opts.autocomplete)}"` : "";
+  const aria = opts.ariaLabel ? ` aria-label="${esc(opts.ariaLabel)}"` : "";
+  const placeholder = opts.placeholder ? ` placeholder="${esc(opts.placeholder)}"` : "";
+  return `<span class="password-field"><input${id} name="${esc(opts.name)}" type="password" value="${esc(opts.value || "")}"${required}${maxlength}${autocomplete}${aria}${placeholder}>${passwordToggle()}</span>`;
+}
+
+function passwordToggle() {
+  const eye = `<svg class="icon-show" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>`;
+  const slash = `<svg class="icon-hide" hidden viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 10.6a3 3 0 004.2 4.2"/><path d="M9.9 5.1A10.8 10.8 0 0112 5c6.5 0 10 7 10 7a18.4 18.4 0 01-3.2 4.4"/><path d="M6.1 6.1C3.8 7.8 2 12 2 12s3.5 7 10 7a10.7 10.7 0 004.1-.8"/></svg>`;
+  return `<button type="button" class="password-toggle" aria-label="Show password" aria-pressed="false">${eye}${slash}</button>`;
 }
 
 /**
@@ -351,6 +384,12 @@ export function layout(opts) {
     .cal-event.meeting { border-left-color: #0D3B66; }
     .cal-event.shift { border-left-color: #F2B705; }
     .login-card { max-width: 28rem; margin: 1.5rem auto; }
+    .password-field { position: relative; display: block; max-width: 40rem; }
+    .password-field input { padding-right: 3rem; }
+    .password-toggle { position: absolute; right: 0.15rem; top: 50%; transform: translateY(-50%); width: 44px; min-width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: #0D3B66; }
+    .password-toggle:hover { color: #B72436; }
+    .actions .password-field { display: inline-block; width: auto; max-width: 16rem; flex: 1 1 12rem; vertical-align: middle; }
+    .actions .password-field input { width: 100%; max-width: none; }
     .diff { font-size: 0.92rem; margin: 0.35rem 0; }
     .diff s, .before { color: #6B7280; }
     a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #F2B705; outline-offset: 2px; }
@@ -381,6 +420,38 @@ export function layout(opts) {
     ${banner}
     ${opts.body}
   </main>
+  <script>
+    document.addEventListener("click", (event) => {
+      const button = event.target.closest(".password-toggle");
+      if (!button) return;
+      const field = button.closest(".password-field");
+      const input = field && field.querySelector("input");
+      if (!input) return;
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      button.setAttribute("aria-pressed", show ? "true" : "false");
+      button.setAttribute("aria-label", show ? "Hide password" : "Show password");
+      const open = button.querySelector(".icon-show");
+      const shut = button.querySelector(".icon-hide");
+      if (open) open.hidden = show;
+      if (shut) shut.hidden = !show;
+    });
+    document.addEventListener("submit", (event) => {
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement)) return;
+      form.querySelectorAll(".password-field input").forEach((input) => {
+        input.type = "password";
+      });
+      form.querySelectorAll(".password-toggle").forEach((button) => {
+        button.setAttribute("aria-pressed", "false");
+        button.setAttribute("aria-label", "Show password");
+        const open = button.querySelector(".icon-show");
+        const shut = button.querySelector(".icon-hide");
+        if (open) open.hidden = false;
+        if (shut) shut.hidden = true;
+      });
+    });
+  </script>
 </body>
 </html>`;
 }
