@@ -3,7 +3,10 @@ import PageLayout from '../../layouts/PageLayout.astro';
 import PrecinctCard from '../../components/ui/PrecinctCard.astro';
 import { contactsIn } from '../../lib/contacts';
 
-const precinctChairs = contactsIn('precinct');
+const precinctChairs = [
+  ...contactsIn('precinct'),
+  { precinct: '1004', name: 'Vacant', slug: '', vacant: true },
+].sort((a, b) => (a.precinct ?? '').localeCompare(b.precinct ?? ''));
 
 ---
 
@@ -44,6 +47,7 @@ const precinctChairs = contactsIn('precinct');
               precinct={chair.precinct || ""}
               name={chair.name}
               contactSlug={chair.slug}
+              vacant={chair.vacant || chair.name === 'Vacant'}
             />
           </div>
         ))}
