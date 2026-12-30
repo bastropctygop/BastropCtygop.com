@@ -12,9 +12,11 @@ import { handleScheduled } from "./admin/notify.js";
 import { handleContact } from "./contact.js";
 import { handleIntake } from "./intake.js";
 import { handlePublicEvents, patchEventYearLinks } from "./public-events.js";
+import { handleSubscribe } from "./subscribe.js";
 
 const PROXY_PATH = "/api/rss-proxy";
 const CONTACT_PATH = "/api/contact";
+const SUBSCRIBE_PATH = "/api/subscribe";
 const EVENT_REQUEST_PATH = "/api/event-request";
 const VOLUNTEER_SIGNUP_PATH = "/api/volunteer-signup";
 
@@ -25,6 +27,10 @@ export default {
 
     if (path === CONTACT_PATH) {
       return handleContact(request, env);
+    }
+
+    if (path === SUBSCRIBE_PATH) {
+      return handleSubscribe(request, env);
     }
 
     if (path === EVENT_REQUEST_PATH || path === VOLUNTEER_SIGNUP_PATH) {
