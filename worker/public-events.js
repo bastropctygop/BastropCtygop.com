@@ -4,6 +4,7 @@
  * (not office shifts) are read from D1 on each request.
  */
 import { ensureSchema } from "./admin/schema.js";
+import { withAssetContentType } from "./asset-type.js";
 import { chicagoStamp, eventYears, partitionEvents } from "./public-event-list.js";
 
 // Short on purpose: an event moves from Upcoming to Past within about a minute of ending.
@@ -32,7 +33,7 @@ export async function handlePublicEvents(request, env, path) {
   if (path !== "/" && path !== "/events") return patchEventYearLinks(request, env, path);
 
   const assetUrl = new URL(path === "/" ? "/" : "/events/", url);
-  const shell = await env.ASSETS.fetch(new Request(assetUrl, request));
+  const shell = withAssetContentType(await env.ASSETS.fetch(new Request(assetUrl, request)), assetUrl.pathname);
   if (!shell.ok) return shell;
   const marker = path === "/" ? "HOME_EVENTS" : "PUBLIC_EVENTS";
   let html = await shell.text();
@@ -106,7 +107,7 @@ async function loadStaticEvents(env, url) {
  * @param {URL} url
  */
 async function approvedEventPage(request, env, id, url) {
-  if (!env.DB) return env.ASSETS.fetch(request);
+  if (!env.DB) return withAssetContentType(await env.ASSETS.fetch(request), url.pathname);
   await ensureSchema(env.DB);
   const row = await env.DB.prepare(
     "SELECT id, title, description, location, starts_at, ends_at, kind, struck FROM events WHERE id = ?",
@@ -114,7 +115,7 @@ async function approvedEventPage(request, env, id, url) {
   if (!row || row.struck || !["event", "meeting"].includes(String(row.kind))) {
     return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
   }
-  const shell = await env.ASSETS.fetch(new Request(new URL("/events/", url), request));
+  const shell = withAssetContentType(await env.ASSETS.fetch(new Request(new URL("/events/", url), request)), "/events/");
   if (!shell.ok) return shell;
   const starts = String(row.starts_at || "");
   const date = starts.slice(0, 10);
@@ -144,7 +145,7 @@ async function approvedEventPage(request, env, id, url) {
  * @param {string} path
  */
 export async function patchEventYearLinks(request, env, path) {
-  const shell = await env.ASSETS.fetch(request);
+  const shell = withAssetContentType(await env.ASSETS.fetch(request), new URL(request.url).pathname);
   const type = shell.headers.get("content-type") || "";
   if (!shell.ok || !type.includes("text/html")) return shell;
   const html = await shell.text();
@@ -165,7 +166,7 @@ export async function patchEventYearLinks(request, env, path) {
  * @param {URL} url
  */
 async function yearPage(request, env, year, url) {
-  const shell = await env.ASSETS.fetch(new Request(new URL("/events/", url), request));
+  const shell = withAssetContentType(await env.ASSETS.fetch(new Request(new URL("/events/", url), request)), "/events/");
   if (!shell.ok) return shell;
   let html = await shell.text();
   try {
@@ -177,7 +178,7 @@ async function yearPage(request, env, year, url) {
     html = applyYearLinks(html, years, `/events/${year}`);
   } catch (error) {
     console.error(JSON.stringify({ message: "public year page failed", reason: error instanceof Error ? error.name : "error" }));
-    return env.ASSETS.fetch(request);
+    return withAssetContentType(await env.ASSETS.fetch(request), url.pathname);
   }
   return htmlResponse(html, 200);
 }

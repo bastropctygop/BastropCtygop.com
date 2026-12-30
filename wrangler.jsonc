@@ -23,6 +23,8 @@
       "/donate/",
       "/newsletter",
       "/newsletter/",
+      "/newsletter-signup.js",
+      "/_astro/*",
       "/vote",
       "/vote/",
       "/api/*",

@@ -11,6 +11,7 @@ import { handleAdminRequest } from "./admin/router.js";
 import { handleScheduled } from "./admin/notify.js";
 import { handleContact } from "./contact.js";
 import { handleIntake } from "./intake.js";
+import { withAssetContentType } from "./asset-type.js";
 import { handlePublicEvents, patchEventYearLinks } from "./public-events.js";
 import { handleSubscribe } from "./subscribe.js";
 
@@ -50,14 +51,14 @@ export default {
     }
 
     if (isCalendarPath(path)) {
-      return handlePublicEvents(request, env, path);
+      return withAssetContentType(await handlePublicEvents(request, env, path), url.pathname);
     }
 
     if (isSitePage(path)) {
-      return patchEventYearLinks(request, env, path);
+      return withAssetContentType(await patchEventYearLinks(request, env, path), url.pathname);
     }
 
-    return env.ASSETS.fetch(request);
+    return withAssetContentType(await env.ASSETS.fetch(request), url.pathname);
   },
 
   /**
