@@ -70,6 +70,8 @@
   // Plain setting, not a secret. "false" stops the copy sent to the party inbox.
   // Set these with `wrangler secret put` (see docs/contact-form-setup.md):
   // TURNSTILE_SECRET_KEY, APPS_SCRIPT_URL, APPS_SCRIPT_TOKEN.
+  // Newsletter sign-up reads MAILCHIMP_API_KEY. If that secret is missing, or
+  // SIGNUP_DRY_RUN is true, POST /api/subscribe skips Mailchimp.
   // Recipient addresses live in worker/contact-directory.js, not in vars.
   "vars": {
     "BCC_PARTY": "true",
