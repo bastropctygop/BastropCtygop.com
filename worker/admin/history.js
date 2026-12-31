@@ -33,6 +33,7 @@ const LABELS = {
   worked_on: "Date",
   note: "Note",
   auto: "Filled in automatically",
+  note: "Note",
   value: "Value",
   key: "Setting",
   display_name: "Display name",
