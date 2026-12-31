@@ -381,6 +381,8 @@ export function layout(opts) {
     .cal-event { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; color: #0D3B66; background: #F5F5F5; border-left: 3px solid #B72436; padding: 0.1rem 0.25rem; margin-top: 0.15rem; border-radius: 0.2rem; font-size: 0.72rem; }
     .cal-signup { display: flex; flex-wrap: wrap; gap: 0.15rem; margin-top: 0.15rem; }
     .cal-signup button { min-height: 28px; padding: 0.1rem 0.35rem; font-size: 0.68rem; }
+    .cal-names { display: block; margin-top: 0.1rem; color: #4A4A4A; font-size: 0.64rem; line-height: 1.25; }
+    .cal-open { display: block; margin-top: 0.05rem; color: #9A1C2C; font-size: 0.64rem; font-weight: 700; }
     .cal-event.meeting { border-left-color: #0D3B66; }
     .cal-event.shift { border-left-color: #F2B705; }
     .login-card { max-width: 28rem; margin: 1.5rem auto; }

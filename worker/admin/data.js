@@ -256,6 +256,40 @@ export async function removeEventSignup(db, signupId, by) {
   return Number(result.meta?.changes || 0) > 0;
 }
 
+/**
+ * Active signup names for every calendar item in a window.
+ * Slot assignments and self sign-ups are loaded together so the calendar
+ * does not query once per event. Removed signups and removed people are omitted.
+ * @param {D1Database} db
+ * @param {string} startLocal
+ * @param {string} endLocal
+ */
+export function listSignupNamesBetween(db, startLocal, endLocal) {
+  return all(
+    db,
+    `SELECT sl.event_id AS event_id, p.id AS person_id, NULL AS user_id, p.name AS name
+     FROM signups su
+     JOIN slots sl ON sl.id = su.slot_id
+     JOIN events e ON e.id = sl.event_id
+     JOIN people p ON p.id = su.person_id
+     WHERE e.starts_at >= ? AND e.starts_at < ?
+       AND su.struck = 0 AND sl.struck = 0 AND p.struck = 0
+     UNION ALL
+     SELECT s.event_id AS event_id, u.person_id AS person_id, u.id AS user_id,
+            COALESCE(NULLIF(p.name, ''), u.display_name) AS name
+     FROM event_signups s
+     JOIN events e ON e.id = s.event_id
+     JOIN users u ON u.id = s.user_id
+     LEFT JOIN people p ON p.id = u.person_id
+     WHERE e.starts_at >= ? AND e.starts_at < ?
+       AND s.struck = 0
+       AND u.active = 1
+       AND (p.id IS NULL OR p.struck = 0)
+     ORDER BY name COLLATE NOCASE ASC`,
+    [startLocal, endLocal, startLocal, endLocal],
+  );
+}
+
 export function listEventsBetween(db, startLocal, endLocal) {
   return all(
     db,

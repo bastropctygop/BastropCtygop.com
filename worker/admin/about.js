@@ -44,12 +44,12 @@ const SECTIONS = [
       <p>The calendar covers this month, next month, and the month after that. Times are Central. Every signed-in account can use <strong>Sign me up</strong> and <strong>Cancel my sign-up</strong> on an event. The event page lists who signed up. An Admin or Event Coordinator can remove someone from that list. A Precinct Chair can view the calendar and People, and can change only their own sign-up. They cannot edit people, approve requests, or open Users or Settings.</p>
       <p>An event or meeting that has not been removed also appears on the public events page, usually within a minute. Office shifts stay off that page. Approving a public event request adds that event to the calendar and to the public page. The older event write-ups that were already on the website, such as Dr. Truth and the 2025 meetings, are pages in the site files. They are not rows in this calendar, so this editor cannot change them.</p>
       <ul>
-        <li><strong>Month</strong> shows a grid for each of those three months, including earlier days of the current month. Removed items stay on the day, crossed out.</li>
-        <li><strong>List</strong> is a table of items from today forward, with the type and the owner.</li>
+        <li><strong>Month</strong> shows a grid for each of those three months, including earlier days of the current month. Removed items stay on the day, crossed out. Under each item, the calendar lists who is signed up.</li>
+        <li><strong>List</strong> is a table of items from today forward, with the type, the owner, and who is signed up.</li>
         <li><strong>By person</strong> asks you to choose someone, then lists their shifts and spots, and their meeting invitations, from today through the end of that window.</li>
       </ul>
       <h3>Office coverage</h3>
-      <p>The Office page is only office shifts, for the same three months. Open shifts have a sign-up box. <strong>Add a shift</strong> starts a new office shift. Precinct chairs are asked to cover one office shift each month.</p>
+      <p>The Office page is only office shifts, for the same three months. Open shifts have a sign-up box, with the names already signed up beside it. <strong>Add a shift</strong> starts a new office shift. Precinct chairs are asked to cover one office shift each month.</p>
       <h3>Events, spots, and owners</h3>
       <p>An item on the calendar is an <strong>event</strong>, a <strong>meeting</strong>, or an <strong>office shift</strong>. Each one has a title, a start, an optional end, a location, a description, and an <strong>owner</strong>. The owner is a person from the directory. When email is turned on, the owner gets the daily note about spots that are still open.</p>
       <p>A <strong>volunteer spot</strong> is a job at that item, such as Caller or Office coverage, plus how many people are needed. You can also set how many hours that spot should count. If you leave hours blank, the hours come from the start and end times. Office shifts need an end time so the hours can be counted. A new office shift starts with one Office coverage spot.</p>
