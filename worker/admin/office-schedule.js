@@ -53,13 +53,30 @@ export function rangeLength(start, end) {
 }
 
 /**
- * @param {string} start
- * @param {string} end
+ * Back-to-back shifts are allowed: an end time equal to the next start is not an overlap.
+ * @param {string} startA
+ * @param {string} endA
+ * @param {string} startB
+ * @param {string} endB
  */
 export function timesOverlap(startA, endA, startB, endB) {
   const finishA = endA || startA;
   const finishB = endB || startB;
   return startA < finishB && startB < finishA;
+}
+
+/**
+ * @param {Array<{ start: string, end: string }>} rows
+ */
+export function overlappingRowPair(rows) {
+  for (let i = 0; i < rows.length; i += 1) {
+    for (let j = i + 1; j < rows.length; j += 1) {
+      if (timesOverlap(rows[i].start, rows[i].end, rows[j].start, rows[j].end)) {
+        return [rows[i], rows[j]];
+      }
+    }
+  }
+  return null;
 }
 
 /**
@@ -83,24 +100,28 @@ export function nthWeekday(ym, weekday, occurrence) {
 }
 
 /**
- * @param {{ start: string, end: string, days: Record<number, { start: string, end: string, needed: number }> }} input
+ * @param {{ start: string, end: string, days: Record<number, Array<{ start: string, end: string, needed: number }>> }} input
  */
 export function planRecurringShifts(input) {
-  return eachDay(input.start, input.end)
-    .filter((day) => input.days[weekdayIndex(day)])
-    .map((day) => {
-      const spec = input.days[weekdayIndex(day)];
-      return {
+  /** @type {Array<{ day: string, starts_at: string, ends_at: string, needed: number }>} */
+  const planned = [];
+  for (const day of eachDay(input.start, input.end)) {
+    const slots = input.days[weekdayIndex(day)] || [];
+    for (const spec of slots) {
+      planned.push({
         day,
         starts_at: `${day}T${spec.start}`,
         ends_at: `${day}T${spec.end}`,
         needed: spec.needed,
-      };
-    });
+      });
+    }
+  }
+  return planned;
 }
 
 /**
  * Copy each source shift onto the same weekday occurrence in the target month.
+ * Several shifts on the same source day are copied separately.
  * @param {Array<{ starts_at: string, ends_at: string, title?: string, location?: string, description?: string, owner_id?: string | null, needed?: number }>} source
  * @param {string} targetYm
  */
@@ -139,6 +160,7 @@ export function planCopiedShifts(source, targetYm) {
 }
 
 /**
+ * Skip only the planned slot that overlaps a live office shift.
  * @param {Array<{ starts_at: string, ends_at: string, skipped?: string }>} planned
  * @param {Array<{ starts_at: string, ends_at: string, struck?: number, kind?: string }>} existing
  */
