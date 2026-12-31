@@ -1,13 +1,27 @@
 import {
   assignmentsForPerson,
+  createAvailability,
   createPerson,
+  getAvailability,
   getPerson,
+  listAllAvailability,
+  listAvailability,
   listEventCoordinators,
   listPeople,
   restorePerson,
+  setNoShiftEmails,
+  strikeAvailability,
   strikePerson,
   updatePerson,
 } from "./data.js";
+import {
+  AVAILABILITY_FILTERS,
+  AVAILABILITY_PRESETS,
+  WEEKDAY_LABELS,
+  availabilitySummary,
+  matchesAvailabilityFilter,
+  rowsFromPresets,
+} from "./availability.js";
 import { getVolunteerSignupForPerson, markVolunteerContacted, restoreVolunteerSignup, strikeVolunteerSignup } from "./intake-data.js";
 import {
   PERSON_ROLES,
@@ -90,20 +104,29 @@ export async function peopleList(ctx) {
   const q = (ctx.url.searchParams.get("q") || "").trim().toLowerCase();
   const hide = ctx.url.searchParams.get("hide") === "1";
   const onlyNew = ctx.url.searchParams.get("new") === "1";
+  const available = ctx.url.searchParams.get("available") || "";
   const coordinators = await listEventCoordinators(ctx.db);
   let people = await listPeople(ctx.db);
+  const availabilityRows = await listAllAvailability(ctx.db);
+  const availabilityByPerson = new Map();
+  for (const row of availabilityRows) {
+    if (!availabilityByPerson.has(row.person_id)) availabilityByPerson.set(row.person_id, []);
+    availabilityByPerson.get(row.person_id).push(row);
+  }
   if (hide) people = people.filter((person) => !person.struck);
   if (onlyNew) people = people.filter((person) => person.signup_status === "new" && !person.signup_struck);
+  if (available) people = people.filter((person) => matchesAvailabilityFilter(availabilityByPerson.get(person.id) || [], available));
   if (q) {
     people = people.filter((person) => `${person.name} ${person.email} ${person.phone} ${person.precinct} ${person.role}`.toLowerCase().includes(q));
   }
   const rows = people.length
-    ? `<table class="stack"><thead><tr><th>Name</th><th>Role</th><th>Precinct</th><th>Contact</th><th>Trained</th></tr></thead><tbody>
+    ? `<table class="stack"><thead><tr><th>Name</th><th>Role</th><th>Precinct</th><th>Contact</th><th>Availability</th><th>Trained</th></tr></thead><tbody>
       ${people.map((person) => `<tr class="${person.struck ? "struck" : ""}">
         <td data-label="Name"><a href="/admin/people/${esc(person.id)}">${esc(person.name)}</a>${person.signup_status === "new" && !person.signup_struck ? ' <span class="badge">New</span>' : ""} ${roleBadges(person.account_roles)}</td>
         <td data-label="Role">${esc(roleLabel(person.role))}</td>
         <td data-label="Precinct">${esc(person.precinct || "—")}</td>
         <td data-label="Contact">${esc(person.email || person.phone || "—")}</td>
+        <td data-label="Availability">${esc(availabilitySummary(availabilityByPerson.get(person.id) || []))}</td>
         <td data-label="Trained">${person.trained ? "Yes" : "No"}</td>
       </tr>`).join("")}
     </tbody></table>`
@@ -115,6 +138,7 @@ export async function peopleList(ctx) {
       ${field({ label: "Search", name: "q", value: ctx.url.searchParams.get("q") || "" })}
       ${field({ label: "Hide removed people", name: "hide", type: "checkbox", checked: hide })}
       ${field({ label: "New sign-ups only", name: "new", type: "checkbox", checked: onlyNew })}
+      ${field({ label: "Availability", name: "available", value: available, options: AVAILABILITY_FILTERS.map(([value, label]) => ({ value, label })) })}
       ${submit("Search", "secondary")}
     </form>
     <div class="card">${rows}</div>`;
@@ -154,9 +178,33 @@ export async function peopleOne(ctx, id) {
   if (!person) return notFound(ctx.session, ctx.path);
   const actor = { name: ctx.session.name, userId: ctx.session.userId };
   if (ctx.request.method === "POST") {
-    if (!hasRole(ctx.session, "admin")) return redirect(`/admin/people/${id}?notice=forbidden`);
     const form = await readForm(ctx.request);
     const action = formText(form, "_action", 40);
+    const canEditAvailability = hasRole(ctx.session, "admin") || hasRole(ctx.session, "event_coordinator") || (hasRole(ctx.session, "precinct_chair") && ctx.session.personId === id);
+    if (action === "availability-add" || action === "availability-preset" || action === "availability-remove" || action === "shift-emails") {
+      if (!canEditAvailability) return redirect(`/admin/people/${id}?notice=forbidden`);
+      if (action === "availability-add") {
+        const weekday = Number(formText(form, "weekday", 2));
+        const start = formText(form, "start_time", 5);
+        const end = formText(form, "end_time", 5);
+        if (!Number.isInteger(weekday) || weekday < 0 || weekday > 6 || !/^\d{2}:\d{2}$/.test(start) || !/^\d{2}:\d{2}$/.test(end) || end <= start) {
+          return redirect(`/admin/people/${id}?notice=forbidden`);
+        }
+        await addAvailabilityRow(ctx.db, actor, id, { weekday, start_time: start, end_time: end });
+      } else if (action === "availability-preset") {
+        for (const row of rowsFromPresets([formText(form, "preset", 40)])) {
+          await addAvailabilityRow(ctx.db, actor, id, row);
+        }
+      } else if (action === "availability-remove") {
+        const availabilityId = formText(form, "availability_id", 40);
+        const row = isUuid(availabilityId) ? await getAvailability(ctx.db, availabilityId) : null;
+        if (row && row.person_id === id && !row.struck) await strikeAvailability(ctx.db, actor, availabilityId);
+      } else {
+        await setNoShiftEmails(ctx.db, actor, id, formText(form, "no_shift_emails", 2) === "1" ? 1 : 0);
+      }
+      return redirectNotice(ctx.url, `/admin/people/${id}?notice=saved`);
+    }
+    if (!hasRole(ctx.session, "admin")) return redirect(`/admin/people/${id}?notice=forbidden`);
     if (action === "strike") {
       await strikePerson(ctx.db, actor, id);
       const signup = await getVolunteerSignupForPerson(ctx.db, id);
@@ -188,6 +236,20 @@ export async function peopleOne(ctx, id) {
  */
 function redirectNotice(_url, location) {
   return redirect(location);
+}
+
+/**
+ * @param {D1Database} db
+ * @param {{ name: string, userId?: string | null }} actor
+ * @param {string} personId
+ * @param {{ weekday: number, start_time: string, end_time: string }} row
+ */
+async function addAvailabilityRow(db, actor, personId, row) {
+  const existing = await listAvailability(db, personId);
+  if (existing.some((item) => !item.struck && Number(item.weekday) === Number(row.weekday) && item.start_time === row.start_time && item.end_time === row.end_time)) {
+    return;
+  }
+  await createAvailability(db, actor, { person_id: personId, weekday: row.weekday, start_time: row.start_time, end_time: row.end_time });
 }
 
 /**
@@ -223,12 +285,36 @@ async function renderPerson(ctx, person, errors, status) {
     ? `<form method="post" action="/admin/people/${esc(person.id)}">${hidden("_action", "restore")}${submit("Restore", "secondary")}</form>`
     : removeControl(`/admin/people/${person.id}`);
   const editor = hasRole(ctx.session, "admin");
+  const canEditAvailability = editor || hasRole(ctx.session, "event_coordinator") || (hasRole(ctx.session, "precinct_chair") && ctx.session.personId === person.id);
+  const availability = person.id ? await listAvailability(ctx.db, person.id) : [];
+  const liveAvailability = availability.filter((row) => !row.struck);
+  const availabilityHtml = `<section class="card" id="availability">
+    <h2>Typical availability</h2>
+    <p class="meta">${esc(availabilitySummary(availability))}${person.no_shift_emails ? " · No shift emails" : ""}</p>
+    ${liveAvailability.length ? `<ul>${liveAvailability.map((row) => `<li>${esc(WEEKDAY_LABELS[Number(row.weekday)])} ${esc(row.start_time)}–${esc(row.end_time)}
+      ${canEditAvailability ? `<form method="post" action="/admin/people/${esc(person.id)}">${hidden("_action", "availability-remove")}${hidden("availability_id", row.id)}${submit("Remove", "quiet")}</form>` : ""}
+    </li>`).join("")}</ul>` : empty("No typical availability yet.")}
+    ${canEditAvailability ? `<form method="post" action="/admin/people/${esc(person.id)}" class="actions">
+      ${hidden("_action", "availability-add")}
+      ${field({ label: "Weekday", name: "weekday", value: "2", options: WEEKDAY_LABELS.map((label, index) => ({ value: String(index), label })) })}
+      ${field({ label: "Start", name: "start_time", type: "time", value: "15:00" })}
+      ${field({ label: "End", name: "end_time", type: "time", value: "19:00" })}
+      ${submit("Add availability")}
+    </form>
+    <div class="actions">${AVAILABILITY_PRESETS.map((preset) => `<form method="post" action="/admin/people/${esc(person.id)}">${hidden("_action", "availability-preset")}${hidden("preset", preset.id)}${submit(preset.label, "secondary")}</form>`).join("")}</div>
+    <form method="post" action="/admin/people/${esc(person.id)}">
+      ${hidden("_action", "shift-emails")}
+      ${hidden("no_shift_emails", person.no_shift_emails ? "0" : "1")}
+      ${submit(person.no_shift_emails ? "Allow shift emails" : "No shift emails", "secondary")}
+    </form>` : ""}
+  </section>`;
   const body = `
     <h1 class="${person.struck ? "struck" : ""}">${esc(person.name || "Person")}${signup && signup.status === "new" && !signup.struck ? ' <span class="badge">New</span>' : ""} ${roleBadges(person.account_roles)}</h1>
     ${editor ? `<p class="actions"><a href="/admin/history/people/${esc(person.id)}">History</a> ${strike}</p>` : `<p class="meta">${esc(roleLabel(person.role))} · ${esc(person.email || person.phone || "No contact")}</p>`}
     ${person.struck ? removedNote(person.struck_by, person.struck_at ? formatStamp(person.struck_at) : "") : ""}
     ${editor ? signupNote : signup ? `<p class="meta">Website sign-up: ${esc(signup.status)}. Interests: ${esc(signup.interests || "—")}. Availability: ${esc(signup.hours || "—")}.</p>` : ""}
     ${editor ? `<div class="card">${personForm(person, errors, `/admin/people/${esc(person.id)}`)}</div>` : `<div class="card"><p>${esc(person.notes || "No notes.")}</p></div>`}
+    ${availabilityHtml}
     <div class="grid">
       <section class="card"><h2>Next 3 months</h2>${assignments}</section>
       <section class="card"><h2>Meeting invitations</h2>${meetings}</section>

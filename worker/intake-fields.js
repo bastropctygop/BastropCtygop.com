@@ -20,6 +20,14 @@ export const VOLUNTEER_INTERESTS = [
   "Host a House Meeting",
 ];
 
+export const VOLUNTEER_AVAILABILITY = [
+  "weekday_mornings",
+  "weekday_afternoons",
+  "weekday_evenings",
+  "saturday_morning",
+  "saturday_afternoon",
+];
+
 export const VOLUNTEER_HOURS = [
   ["under_5", "Less than 5 hours per month"],
   ["5_10", "5 - 10 hours per month"],
@@ -141,6 +149,8 @@ export function validateVolunteerSignup(input) {
   if (!VOLUNTEER_HOURS.some(([value]) => value === input.hours)) {
     errors.hours = "Choose how much time you can give.";
   }
+  const unknownAvailability = (input.availability || []).filter((item) => !VOLUNTEER_AVAILABILITY.includes(item));
+  if (unknownAvailability.length) errors.availability = "Choose availability from the list.";
   if (!input.turnstile) errors.turnstile = "Complete the verification check.";
   return errors;
 }

@@ -56,6 +56,7 @@ test("volunteer validation keeps known interests and rejects an unknown one", ()
       phone: "512-409-1415",
       interests: ["Office Administration"],
       hours: "5_10",
+      availability: ["weekday_afternoons"],
       turnstile: "token",
     }),
     {},

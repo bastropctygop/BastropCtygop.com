@@ -83,7 +83,7 @@ function isCalendarPath(path) {
  * @param {string} path
  */
 function isSitePage(path) {
-  return !path.includes(".") && !path.startsWith("/api") && !path.startsWith("/admin") && path !== "/rsvp" && !path.startsWith("/rsvp/");
+  return !path.includes(".") && !path.startsWith("/api") && !path.startsWith("/admin") && path !== "/rsvp" && !path.startsWith("/rsvp/") && path !== "/shift" && path !== "/shift-optout";
 }
 
 /**
@@ -94,6 +94,8 @@ function isStaffPath(path) {
     path === "/admin" ||
     path.startsWith("/admin/") ||
     path === "/rsvp" ||
+    path === "/shift" ||
+    path === "/shift-optout" ||
     path === "/api/admin" ||
     path.startsWith("/api/admin/")
   );

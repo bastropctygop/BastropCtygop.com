@@ -49,7 +49,7 @@ export async function dashboardPage(ctx) {
 
   const body = `
     <h1>Dashboard</h1>
-    <p class="meta">Signed in as ${esc(ctx.session.name)}. Showing ${esc(formatDay(window.today))} through ${esc(formatMonth(window.months[2]))}.</p>
+    <p class="meta">Signed in as ${esc(ctx.session.name)}. Showing ${esc(formatDay(window.today))} through ${esc(formatMonth(window.months[2]))}.${ctx.session.personId ? ` <a href="/admin/people/${esc(ctx.session.personId)}#availability">My availability</a>` : ""}</p>
     <div class="grid">
       <section class="card"><h2>Upcoming</h2>${upcomingHtml}<p><a href="/admin/calendar">Open the calendar</a></p></section>
       <section class="card"><h2>Open volunteer spots</h2>${openHtml}${hasRole(ctx.session, "admin") ? `<p><a href="/admin/coverage">Coverage gaps</a></p>` : ""}</section>

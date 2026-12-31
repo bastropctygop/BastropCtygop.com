@@ -256,7 +256,7 @@ export function empty(text) {
   return `<p class="empty">${esc(text)}</p>`;
 }
 
-const COORDINATOR_NAV = new Set(["/admin/dashboard", "/admin/calendar", "/admin/office", "/admin/requests", "/admin/about"]);
+const COORDINATOR_NAV = new Set(["/admin/dashboard", "/admin/calendar", "/admin/office", "/admin/people", "/admin/requests", "/admin/about"]);
 const CHAIR_NAV = new Set(["/admin/dashboard", "/admin/calendar", "/admin/people"]);
 
 /**

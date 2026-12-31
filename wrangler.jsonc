@@ -31,7 +31,9 @@
       "/admin",
       "/admin/*",
       "/rsvp",
-      "/rsvp/*"
+      "/rsvp/*",
+      "/shift",
+      "/shift-optout"
     ]
   },
   // Local `wrangler dev` uses a local D1 file. Production uses database_id.
