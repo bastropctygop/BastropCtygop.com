@@ -46,15 +46,19 @@ const { formId, successPath } = Astro.props;
         headers: { Accept: "application/json" },
         redirect: "manual",
       });
-      if (response.type === "opaqueredirect" || response.status === 303) {
-        window.location.assign(successPath);
-        return;
-      }
       let data = {};
       try {
         data = await response.json();
       } catch {
         data = {};
+      }
+      if (response.ok && data.ok === true) {
+        window.location.assign(successPath);
+        return;
+      }
+      if (response.type === "opaqueredirect" || response.status === 303) {
+        window.location.assign(successPath);
+        return;
       }
       const details = data.fields ? Object.values(data.fields).filter(Boolean) : [];
       errorBox.textContent = [data.error || "Something went wrong. Please try again.", ...details].join(" ");
