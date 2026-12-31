@@ -10,10 +10,11 @@ import {
   listSlotsBetween,
 } from "./data.js";
 import { compactNames, groupSignupNames, officeOpenHint } from "./calendar-names.js";
+import { isYearMonth, printTimeRange } from "./calendar-print.js";
 import { empty, esc, field, hidden, kindLabel, page, personOptions, submit } from "./html.js";
 import { hasRole } from "./roles.js";
-import { formText, isUuid, readForm, redirect } from "./http.js";
-import { chicagoParts, formatMonth, formatRange, monthGrid, quarterWindow } from "./time.js";
+import { formText, htmlResponse, isUuid, readForm, redirect } from "./http.js";
+import { addMonths, chicagoParts, formatDay, formatMonth, formatRange, monthGrid, quarterWindow } from "./time.js";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -101,12 +102,21 @@ export async function calendarPage(ctx) {
   const slotsByEvent = slotsByEventId(slots);
   const people = view === "person" ? await listPeople(ctx.db) : [];
   const selected = ctx.url.searchParams.get("person") || "";
+  const printMonth = window.months[0];
+  const printPicker = view === "month"
+    ? `<form class="actions" method="get" action="/admin/calendar/print">
+        <label>Print month
+          <select name="month">${window.months.map((ym) => `<option value="${esc(ym)}"${ym === printMonth ? " selected" : ""}>${esc(formatMonth(ym))}</option>`).join("")}</select>
+        </label>
+        <button type="submit">Print</button>
+      </form>`
+    : "";
   const tabs = `<p class="actions">
     <a class="button ${view === "month" ? "" : "secondary"}" href="/admin/calendar?view=month">Month</a>
     <a class="button ${view === "list" ? "" : "secondary"}" href="/admin/calendar?view=list">List</a>
     <a class="button ${view === "person" ? "" : "secondary"}" href="/admin/calendar?view=person">By person</a>
     ${hasRole(ctx.session, "admin") ? `<a class="button secondary" href="/admin/events/new">Add</a>` : ""}
-  </p>`;
+  </p>${printPicker}`;
   let body = `<h1>Calendar</h1><p class="meta">The next 3 months, in Central time. Removed items stay on the calendar, crossed out.</p>${tabs}`;
   if (view === "list") {
     const rows = events.filter((event) => String(event.starts_at) >= window.listStart);
@@ -139,6 +149,111 @@ export async function calendarPage(ctx) {
     body += window.months.map((ym) => renderMonth(ym, events, parts.day, namesByEvent, slotsByEvent)).join("");
   }
   return page({ title: "Calendar", session: ctx.session, path: ctx.path, notice: ctx.url.searchParams.get("notice"), body });
+}
+
+/**
+ * @param {{ db: D1Database, session: any, url: URL }} ctx
+ */
+export async function calendarPrintPage(ctx) {
+  const parts = chicagoParts();
+  const requested = ctx.url.searchParams.get("month") || "";
+  const ym = isYearMonth(requested) ? requested : parts.day.slice(0, 7);
+  const startLocal = `${ym}-01T00:00`;
+  const endLocal = `${addMonths(`${ym}-01`, 1)}T00:00`;
+  const events = (await listEventsBetween(ctx.db, startLocal, endLocal)).filter((event) => !event.struck);
+  const [signupRows, slots] = await Promise.all([
+    listSignupNamesBetween(ctx.db, startLocal, endLocal),
+    listSlotsBetween(ctx.db, startLocal, endLocal),
+  ]);
+  const namesByEvent = groupSignupNames(signupRows);
+  const slotsByEvent = slotsByEventId(slots);
+  const byDay = new Map();
+  for (const event of events) {
+    const day = String(event.starts_at).slice(0, 10);
+    if (!byDay.has(day)) byDay.set(day, []);
+    byDay.get(day).push(event);
+  }
+  const grid = monthGrid(ym);
+  const weeks = Math.ceil(grid.length / 7);
+  const cells = grid.map((day) => {
+    if (!day) return `<div class="print-day empty"></div>`;
+    const items = (byDay.get(day) || []).map((event) => {
+      const names = compactNames(namesByEvent.get(event.id) || [], 3);
+      const hint = officeOpenHint(event, slotsByEvent.get(event.id) || []);
+      return `<div class="print-item ${esc(event.kind)}">
+        <div class="print-title"><span class="print-time">${esc(printTimeRange(event.starts_at, event.ends_at))}</span> ${esc(event.title)}</div>
+        ${names.text ? `<div class="print-names">${esc(names.text).replace(/\+(\d+) more/g, '<span class="print-more-inline">+$1 more</span>')}</div>` : ""}
+        ${hint ? `<div class="print-open">${esc(hint)}</div>` : ""}
+      </div>`;
+    }).join("");
+    return `<div class="print-day"><div class="print-num">${Number(day.slice(8))}</div>${items}<div class="print-more" hidden></div></div>`;
+  }).join("");
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>${esc(formatMonth(ym))} calendar</title>
+  <style>
+    @page { size: letter landscape; margin: 0.35in; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: #fff; color: #111; font-family: Arial, Helvetica, sans-serif; }
+    .print-toolbar { display: flex; gap: 0.6rem; align-items: center; padding: 0.6rem 0.8rem; }
+    .print-toolbar a, .print-toolbar button { font: inherit; }
+    .print-sheet { width: 10.3in; height: 7.8in; margin: 0 auto; display: flex; flex-direction: column; }
+    .print-head { display: flex; align-items: center; gap: 0.7rem; border-bottom: 3px solid #0D3B66; padding-bottom: 0.25rem; }
+    .print-head img { width: 0.72in; height: 0.72in; }
+    .print-org { margin: 0; color: #0D3B66; font-size: 13px; font-weight: 700; letter-spacing: 0.02em; }
+    .print-month { margin: 0; color: #B72436; font-size: 28px; line-height: 1.05; }
+    .print-weekdays, .print-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .print-weekdays { margin-top: 0.18rem; }
+    .print-weekdays span { text-align: center; font-size: 11px; font-weight: 700; color: #0D3B66; padding: 0.08rem 0; }
+    .print-grid { flex: 1; grid-template-rows: repeat(${weeks}, minmax(0, 1fr)); border-top: 1px solid #0D3B66; border-left: 1px solid #0D3B66; }
+    .print-day { min-height: 0; overflow: hidden; border-right: 1px solid #0D3B66; border-bottom: 1px solid #0D3B66; padding: 0.08rem 0.12rem 0.1rem; }
+    .print-day.empty { background: #f4f4f4; }
+    .print-num { font-size: 11px; font-weight: 700; color: #0D3B66; }
+    .print-item { margin-top: 0.06rem; }
+    .print-title { font-size: 9.5px; line-height: 1.15; font-weight: 700; }
+    .print-time { color: #B72436; }
+    .print-item.meeting .print-time { color: #0D3B66; }
+    .print-item.shift .print-time { color: #7A5A00; }
+    .print-names, .print-open, .print-more { font-size: 8.5px; line-height: 1.15; color: #222; }
+    .print-more-inline { white-space: nowrap; }
+    .print-open, .print-more { font-weight: 700; color: #B72436; }
+    .print-foot { display: flex; justify-content: space-between; gap: 1rem; margin-top: 0.18rem; font-size: 10px; color: #222; border-top: 2px solid #B72436; padding-top: 0.12rem; }
+    @media print {
+      .print-toolbar { display: none !important; }
+      html, body { background: #fff; }
+      .print-sheet { width: auto; height: 7.8in; margin: 0; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-toolbar">
+    <a href="/admin/calendar?view=month">Back to calendar</a>
+    <button type="button" class="print-now">Print</button>
+  </div>
+  <article class="print-sheet">
+    <header class="print-head">
+      <img src="/BCRP-Logo.png" alt="Bastrop County Republican Party logo">
+      <div>
+        <p class="print-org">Bastrop County Republican Party</p>
+        <h1 class="print-month">${esc(formatMonth(ym))}</h1>
+      </div>
+    </header>
+    <div class="print-weekdays">${WEEKDAYS.map((day) => `<span>${day}</span>`).join("")}</div>
+    <div class="print-grid">${cells}</div>
+    <footer class="print-foot">
+      <span>Printed ${esc(formatDay(parts.day))}</span>
+      <span>443 Highway 71 West, Bastrop TX 78602</span>
+    </footer>
+  </article>
+  <script src="/admin/assets/calendar-print.js" defer></script>
+</body>
+</html>`;
+  return htmlResponse(html);
 }
 
 /**

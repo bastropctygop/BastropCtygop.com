@@ -15,12 +15,13 @@ import {
   sessionCookie,
 } from "./auth.js";
 import { aboutPage } from "./about.js";
-import { calendarPage, coveragePage, officePage } from "./calendar.js";
+import { calendarPage, calendarPrintPage, coveragePage, officePage } from "./calendar.js";
 import { dashboardPage } from "./dashboard.js";
 import { eventCreate, eventOne, inviteOne, signupOne, slotOne } from "./events.js";
 import { historyPage } from "./history.js";
 import { hoursOne, hoursPage } from "./hours.js";
 import { field, page, problem, submit } from "./html.js";
+import { CALENDAR_PRINT_SCRIPT } from "./calendar-print-script.js";
 import { PASSWORD_TOGGLE_SCRIPT } from "./password-toggle-script.js";
 import { hasRole } from "./roles.js";
 import { formText, isUuid, jsonResponse, readForm, redirect } from "./http.js";
@@ -46,8 +47,8 @@ export async function handleAdminRequest(request, env) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
   try {
-    if (path === "/admin/assets/password-toggle.js" && request.method === "GET") {
-      return new Response(PASSWORD_TOGGLE_SCRIPT, {
+    if ((path === "/admin/assets/password-toggle.js" || path === "/admin/assets/calendar-print.js") && request.method === "GET") {
+      return new Response(path.endsWith("calendar-print.js") ? CALENDAR_PRINT_SCRIPT : PASSWORD_TOGGLE_SCRIPT, {
         headers: {
           "Content-Type": "application/javascript; charset=utf-8",
           "Cache-Control": "public, max-age=300",
@@ -124,14 +125,14 @@ function staffAllowed(session, path, method) {
  * @param {string} method
  */
 function chairAllowed(path, method) {
-  if (method === "GET" && (path === "/admin/dashboard" || path === "/admin/calendar" || path === "/admin/people")) return true;
+  if (method === "GET" && (path === "/admin/dashboard" || path === "/admin/calendar" || path === "/admin/calendar/print" || path === "/admin/people")) return true;
   if (method === "GET" && /^\/admin\/people\/[0-9a-f-]{36}$/i.test(path)) return true;
   if (/^\/admin\/events\/[0-9a-f-]{36}$/i.test(path) && (method === "GET" || method === "POST")) return true;
   return false;
 }
 
 function coordinatorAllowed(path, method) {
-  if (method === "GET" && (path === "/admin/dashboard" || path === "/admin/calendar" || path === "/admin/about" || path === "/admin/requests" || path === "/admin/events")) {
+  if (method === "GET" && (path === "/admin/dashboard" || path === "/admin/calendar" || path === "/admin/calendar/print" || path === "/admin/about" || path === "/admin/requests" || path === "/admin/events")) {
     return true;
   }
   if (/^\/admin\/requests\/[0-9a-f-]{36}(\/edit)?$/i.test(path)) return method === "GET" || method === "POST";
@@ -294,6 +295,10 @@ async function dispatch(ctx) {
   if (path === "/admin/dashboard") {
     if (request.method !== "GET") return methodNotAllowed(path);
     return dashboardPage(ctx);
+  }
+  if (path === "/admin/calendar/print") {
+    if (request.method !== "GET") return methodNotAllowed(path);
+    return calendarPrintPage(ctx);
   }
   if (path === "/admin/calendar") {
     if (request.method !== "GET") return methodNotAllowed(path);
