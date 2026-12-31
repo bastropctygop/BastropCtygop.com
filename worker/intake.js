@@ -49,10 +49,7 @@ export async function handleIntake(request, env, path) {
     await recordFormAttempt(env.DB, formName, ipHash);
 
     const form = await readBody(request);
-    if (honeypotFilled(form)) {
-      console.error(JSON.stringify({ message: "intake form honeypot", form: formName }));
-      return fail(request, "The form could not be submitted. Please try again.", 400);
-    }
+    const possibleSpam = honeypotFilled(form);
     const input = eventForm ? readEvent(form) : readVolunteer(form);
     const errors = eventForm ? validateEventRequest(input) : validateVolunteerSignup(input);
     if (Object.keys(errors).length) {
@@ -71,11 +68,11 @@ export async function handleIntake(request, env, path) {
     }
 
     if (eventForm) {
-      const row = await createEventRequest(env.DB, input, ipHash);
+      const row = await createEventRequest(env.DB, { ...input, possible_spam: possibleSpam ? 1 : 0 }, ipHash);
       if (!row?.id) throw new Error("event request was not saved");
       await notifyCoordinators(env, env.DB, row);
     } else {
-      const { signup } = await createVolunteerSignup(env.DB, input, ipHash);
+      const { signup } = await createVolunteerSignup(env.DB, { ...input, possible_spam: possibleSpam ? 1 : 0 }, ipHash);
       if (!signup?.id) throw new Error("volunteer signup was not saved");
       await notifyIntake(env, env.DB, {
         kind: "volunteer_signup",
@@ -91,6 +88,7 @@ export async function handleIntake(request, env, path) {
           `Interests: ${signup.interests}`,
           `Availability: ${signup.hours}`,
           signup.comments ? `Comments: ${signup.comments}` : "",
+          signup.possible_spam ? "Possible spam: the hidden field was filled." : "",
           "",
           `Open their record: ${adminUrl(env, url, `/admin/people/${signup.person_id}`)}`,
         ].filter((line) => line !== "").join("\n"),
@@ -109,11 +107,11 @@ export async function handleIntake(request, env, path) {
 }
 
 /**
- * Hidden fields that a browser may autofill must not count as a saved submission.
+ * A filled hidden field is only a flag. Turnstile decides whether the form is accepted.
  * @param {FormData} form
  */
 function honeypotFilled(form) {
-  return Boolean(formText(form, "bcrp_extra", 200) || formText(form, "company_url", 200));
+  return Boolean(formText(form, "hp_field_x", 200) || formText(form, "bcrp_extra", 200) || formText(form, "company_url", 200));
 }
 
 /**
@@ -218,6 +216,7 @@ async function notifyCoordinators(env, db, row) {
     `When: ${row.event_date}${row.event_end_date ? ` through ${row.event_end_date}` : ""} · ${row.event_time}`,
     `Where: ${row.location}${row.address ? `, ${row.address}` : ""}`,
     `From: ${row.submitter_name} <${row.submitter_email}>`,
+    row.possible_spam ? "Possible spam: the hidden field was filled." : "",
     "",
     String(row.description || ""),
     "",

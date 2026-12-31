@@ -122,7 +122,7 @@ export async function peopleList(ctx) {
   const rows = people.length
     ? `<table class="stack"><thead><tr><th>Name</th><th>Role</th><th>Precinct</th><th>Contact</th><th>Availability</th><th>Trained</th></tr></thead><tbody>
       ${people.map((person) => `<tr class="${person.struck ? "struck" : ""}">
-        <td data-label="Name"><a href="/admin/people/${esc(person.id)}">${esc(person.name)}</a>${person.signup_status === "new" && !person.signup_struck ? ' <span class="badge">New</span>' : ""} ${roleBadges(person.account_roles)}</td>
+        <td data-label="Name"><a href="/admin/people/${esc(person.id)}">${esc(person.name)}</a>${person.signup_status === "new" && !person.signup_struck ? ' <span class="badge">New</span>' : ""}${person.signup_possible_spam ? ' <span class="badge">Possible spam</span>' : ""} ${roleBadges(person.account_roles)}</td>
         <td data-label="Role">${esc(roleLabel(person.role))}</td>
         <td data-label="Precinct">${esc(person.precinct || "—")}</td>
         <td data-label="Contact">${esc(person.email || person.phone || "—")}</td>
@@ -271,7 +271,7 @@ async function renderPerson(ctx, person, errors, status) {
   const signup = person.id ? await getVolunteerSignupForPerson(ctx.db, person.id) : null;
   const signupNote = signup && signup.status === "new" && !signup.struck
     ? `<form method="post" action="/admin/people/${esc(person.id)}" class="card">${hidden("_action", "contacted")}
-        <h2>New sign-up <span class="badge">New</span></h2>
+        <h2>New sign-up <span class="badge">New</span>${signup.possible_spam ? ' <span class="badge">Possible spam</span>' : ""}</h2>
         <p>Interests: ${esc(signup.interests || "—")}</p>
         <p>Availability: ${esc(signup.hours || "—")}</p>
         <p>Comments: ${esc(signup.comments || "—")}</p>

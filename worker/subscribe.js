@@ -63,9 +63,7 @@ export async function handleSubscribe(request, env) {
     return json({ ok: false, error: "We could not read that form. Please try again." }, 400);
   }
 
-  if (fields.company_url || fields.bcrp_extra) {
-    return json({ ok: false, error: "The form could not be submitted. Please try again." }, 400);
-  }
+  const possibleSpam = Boolean(fields.hp_field_x || fields.company_url || fields.bcrp_extra);
 
   const errors = validateFields(fields);
   if (Object.keys(errors).length > 0) {
@@ -74,7 +72,7 @@ export async function handleSubscribe(request, env) {
 
   const outcome = await resolveOutcome(fields);
   const payload = mailchimpPayload(fields, outcome);
-  const tags = ["Website signup", outcome.tag];
+  const tags = ["Website signup", outcome.tag, ...(possibleSpam ? ["Possible spam"] : [])];
 
   if (!preview) {
     try {
@@ -309,6 +307,7 @@ async function readFields(request) {
   fields.outOfCounty = truthy(raw.outOfCounty || raw.out_of_county);
   fields.company_url = (raw.company_url || "").trim();
   fields.bcrp_extra = (raw.bcrp_extra || "").trim();
+  fields.hp_field_x = (raw.hp_field_x || "").trim();
   return fields;
 }
 
@@ -326,6 +325,7 @@ function emptyFields() {
     outOfCounty: false,
     company_url: "",
     bcrp_extra: "",
+    hp_field_x: "",
   };
 }
 
