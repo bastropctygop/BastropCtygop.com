@@ -2,6 +2,14 @@
 import PageLayout from '../../layouts/PageLayout.astro';
 import IntakeFormScript from '../../components/forms/IntakeFormScript.astro';
 
+const availabilityChoices = [
+  { id: 'weekday_mornings', label: 'Weekday mornings' },
+  { id: 'weekday_afternoons', label: 'Weekday afternoons' },
+  { id: 'weekday_evenings', label: 'Weekday evenings' },
+  { id: 'saturday_morning', label: 'Saturday morning' },
+  { id: 'saturday_afternoon', label: 'Saturday afternoon' },
+];
+
 const volunteerRoles = [
   { id: 'block_walking', label: 'Door Knocking & Block Walking', desc: 'Connect directly with voters in your neighborhood to distribute materials and share conservative messages.' },
   { id: 'phone_banking', label: 'Phone Banking & Outreach', desc: 'Call conservative voters to discuss upcoming elections, candidate details, and vote turnouts.' },
@@ -158,6 +166,19 @@ const volunteerSchema = {
                   <option value="10_20">10 - 20 hours per month</option>
                   <option value="over_20">20+ hours per month</option>
                 </select>
+              </div>
+            </div>
+
+            <div>
+              <p class="block text-sm font-semibold text-text-primary mb-2">Typical availability <span class="text-text-secondary font-normal text-xs">(Optional)</span></p>
+              <p class="text-xs text-text-secondary mb-3">Check any times you can usually help at the office. You can change this later.</p>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {availabilityChoices.map((choice) => (
+                  <label class="flex items-center gap-3 p-3 bg-gray-50 border border-gray-200 rounded-xl cursor-pointer">
+                    <input type="checkbox" name="availability" value={choice.id} class="w-4.5 h-4.5 text-red-primary bg-white border-gray-300 rounded focus:ring-red-primary focus:ring-2" />
+                    <span class="text-sm font-semibold text-navy">{choice.label}</span>
+                  </label>
+                ))}
               </div>
             </div>
 

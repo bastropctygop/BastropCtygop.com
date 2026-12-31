@@ -149,6 +149,7 @@ function readVolunteer(form) {
     precinct: formText(form, "precinct", 32),
     interests: formList(form, "interests").map((item) => item.slice(0, 80)).slice(0, 12),
     hours: formText(form, "hours", 20),
+    availability: formList(form, "availability").map((item) => item.slice(0, 40)).slice(0, 8),
     comments: formBlock(form, "comments", 2000),
     turnstile: formText(form, "cf-turnstile-response", 2048),
   };

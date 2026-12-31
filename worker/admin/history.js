@@ -2,7 +2,7 @@ import { getSignup, getSlot, listRevisions } from "./data.js";
 import { esc, kindLabel, notFound, page, responseLabel, roleLabel } from "./html.js";
 import { formatStamp } from "./time.js";
 
-const TYPES = new Set(["people", "events", "slots", "signups", "invites", "hours", "settings", "users", "event_requests", "volunteer_signups"]);
+const TYPES = new Set(["people", "events", "slots", "signups", "invites", "hours", "settings", "users", "event_requests", "volunteer_signups", "person_availability"]);
 const SKIP = new Set(["updated_at", "created_at", "ip_hash"]);
 const LABELS = {
   name: "Name",
@@ -12,6 +12,11 @@ const LABELS = {
   role: "Role",
   trained: "Trained",
   notes: "Notes",
+  no_shift_emails: "No shift emails",
+  weekday: "Weekday",
+  start_time: "Start",
+  end_time: "End",
+  person_id: "Person",
   struck: "Removed",
   struck_at: "Removed on",
   struck_by: "Removed by",
@@ -122,7 +127,7 @@ export async function historyPage(ctx, type, id) {
   else if (type === "settings") back = "/admin/settings";
   else if (type === "users") back = "/admin/users";
   else if (type === "event_requests") back = `/admin/requests#${id}`;
-  else if (type === "volunteer_signups") {
+  else if (type === "volunteer_signups" || type === "person_availability") {
     const after = safeParse(revisions[0].after_json);
     if (after.person_id) back = `/admin/people/${after.person_id}`;
   }

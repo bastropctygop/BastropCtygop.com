@@ -302,3 +302,55 @@ export async function readRsvpToken(secret, token) {
   if (data.exp * 1000 < Date.now()) return null;
   return { inviteId: data.iid };
 }
+
+/**
+ * @param {string} secret
+ * @param {Record<string, string>} payload
+ */
+export async function signShiftToken(secret, payload) {
+  const body = base64urlEncode(
+    new TextEncoder().encode(
+      JSON.stringify({
+        ...payload,
+        exp: Math.floor(Date.now() / 1000) + 14 * 24 * 60 * 60,
+      }),
+    ),
+  );
+  const signature = await hmac(secret, body);
+  return `${body}.${signature}`;
+}
+
+/**
+ * @param {string} secret
+ * @param {string} token
+ */
+export async function readShiftToken(secret, token) {
+  if (!nonEmpty(secret) || typeof token !== "string") return null;
+  const parts = token.split(".");
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
+  const expected = await hmac(secret, parts[0]);
+  if (!(await hashesEqual(parts[1], expected))) return null;
+  /** @type {{ kind?: string, pid?: string, eid?: string, sid?: string, exp?: number }} */
+  let data;
+  try {
+    data = JSON.parse(new TextDecoder().decode(base64urlDecode(parts[0])));
+  } catch {
+    return null;
+  }
+  if (!data || typeof data.exp !== "number" || data.exp * 1000 < Date.now()) return null;
+  if (data.kind === "optout" && typeof data.pid === "string" && /^[0-9a-f-]{36}$/i.test(data.pid)) {
+    return { kind: "optout", personId: data.pid };
+  }
+  if (
+    data.kind === "shift" &&
+    typeof data.pid === "string" &&
+    typeof data.eid === "string" &&
+    typeof data.sid === "string" &&
+    /^[0-9a-f-]{36}$/i.test(data.pid) &&
+    /^[0-9a-f-]{36}$/i.test(data.eid) &&
+    /^[0-9a-f-]{36}$/i.test(data.sid)
+  ) {
+    return { kind: "shift", personId: data.pid, eventId: data.eid, slotId: data.sid };
+  }
+  return null;
+}

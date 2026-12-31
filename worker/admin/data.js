@@ -7,7 +7,11 @@ import { primaryRole, sortRoles } from "./roles.js";
 import { chicagoParts, durationHours, roundHours } from "./time.js";
 
 const PERSON_KEYS = [
-  "id", "name", "email", "phone", "precinct", "role", "trained", "notes",
+  "id", "name", "email", "phone", "precinct", "role", "trained", "notes", "no_shift_emails",
+  "struck", "struck_at", "struck_by", "created_at", "updated_at", "created_by", "updated_by",
+];
+const AVAILABILITY_KEYS = [
+  "id", "person_id", "weekday", "start_time", "end_time",
   "struck", "struck_at", "struck_by", "created_at", "updated_at", "created_by", "updated_by",
 ];
 const EVENT_KEYS = [
@@ -1593,4 +1597,138 @@ export async function logNotification(db, entry) {
 
 export function notificationWasSent(db, dedupeKey) {
   return first(db, "SELECT id FROM notification_log WHERE dedupe_key = ? AND status = 'sent'", [dedupeKey]);
+}
+
+export function listAvailability(db, personId) {
+  return all(
+    db,
+    "SELECT * FROM person_availability WHERE person_id = ? ORDER BY struck ASC, weekday ASC, start_time ASC",
+    [personId],
+  );
+}
+
+export function getAvailability(db, id) {
+  return first(db, "SELECT * FROM person_availability WHERE id = ?", [id]);
+}
+
+export function listAllAvailability(db) {
+  return all(db, "SELECT * FROM person_availability WHERE struck = 0 ORDER BY person_id, weekday, start_time");
+}
+
+/**
+ * @param {D1Database} db
+ * @param {{ name: string, userId?: string | null }} actor
+ * @param {{ person_id: string, weekday: number, start_time: string, end_time: string }} fields
+ */
+export async function createAvailability(db, actor, fields) {
+  const { now, by } = stamp(actor);
+  const row = pick(
+    {
+      id: crypto.randomUUID(),
+      person_id: fields.person_id,
+      weekday: Number(fields.weekday),
+      start_time: fields.start_time,
+      end_time: fields.end_time,
+      struck: 0,
+      struck_at: null,
+      struck_by: null,
+      created_at: now,
+      updated_at: now,
+      created_by: by,
+      updated_by: by,
+    },
+    AVAILABILITY_KEYS,
+  );
+  await db.batch([
+    db.prepare(
+      `INSERT INTO person_availability (
+        id, person_id, weekday, start_time, end_time, struck, struck_at, struck_by, created_at, updated_at, created_by, updated_by
+      ) VALUES (?, ?, ?, ?, ?, 0, NULL, NULL, ?, ?, ?, ?)`,
+    ).bind(row.id, row.person_id, row.weekday, row.start_time, row.end_time, row.created_at, row.updated_at, row.created_by, row.updated_by),
+    revisionStatement(db, { entityType: "person_availability", entityId: String(row.id), action: "create", actor, before: null, after: row }),
+  ]);
+  return row;
+}
+
+export function strikeAvailability(db, actor, id) {
+  return setStruck(db, actor, "person_availability", AVAILABILITY_KEYS, "person_availability", id, 1);
+}
+
+/**
+ * @param {D1Database} db
+ * @param {{ name: string, userId?: string | null }} actor
+ * @param {string} id
+ * @param {number} flag
+ */
+export async function setNoShiftEmails(db, actor, id, flag) {
+  const current = await getPerson(db, id);
+  if (!current) return null;
+  const before = pick(current, PERSON_KEYS);
+  const { now, by } = stamp(actor);
+  const after = pick({ ...before, no_shift_emails: flag ? 1 : 0, updated_at: now, updated_by: by }, PERSON_KEYS);
+  await db.batch([
+    db.prepare("UPDATE people SET no_shift_emails = ?, updated_at = ?, updated_by = ? WHERE id = ?").bind(after.no_shift_emails, after.updated_at, after.updated_by, id),
+    revisionStatement(db, { entityType: "people", entityId: id, action: "update", actor, before, after }),
+  ]);
+  return after;
+}
+
+export function listOpenOfficeShifts(db, month) {
+  const start = `${month}-01T00:00`;
+  const [year, monthNumber] = month.split("-").map(Number);
+  const end = new Date(Date.UTC(year, monthNumber, 1)).toISOString().slice(0, 10);
+  return all(
+    db,
+    `SELECT e.*, sl.id AS slot_id, sl.needed,
+        (SELECT COUNT(*) FROM signups su WHERE su.slot_id = sl.id AND su.struck = 0) AS filled
+     FROM events e
+     JOIN slots sl ON sl.event_id = e.id AND sl.struck = 0
+     WHERE e.kind = 'shift' AND e.struck = 0 AND e.starts_at >= ? AND e.starts_at < ?
+       AND (SELECT COUNT(*) FROM signups su WHERE su.slot_id = sl.id AND su.struck = 0) < sl.needed
+     ORDER BY e.starts_at ASC`,
+    [start, `${end}T00:00`],
+  );
+}
+
+/**
+ * Sign a person up only while the spot still has room.
+ * @param {D1Database} db
+ * @param {{ name: string, userId?: string | null }} actor
+ * @param {{ slot_id: string, person_id: string }} fields
+ */
+export async function claimOpenShift(db, actor, fields) {
+  const existing = await first(
+    db,
+    "SELECT id FROM signups WHERE slot_id = ? AND person_id = ? AND struck = 0",
+    [fields.slot_id, fields.person_id],
+  );
+  if (existing) return { ok: false, reason: "already" };
+  const slot = await first(
+    db,
+    `SELECT sl.id, sl.needed,
+        (SELECT COUNT(*) FROM signups su WHERE su.slot_id = sl.id AND su.struck = 0) AS filled
+     FROM slots sl WHERE sl.id = ? AND sl.struck = 0`,
+    [fields.slot_id],
+  );
+  if (!slot || Number(slot.filled) >= Number(slot.needed)) return { ok: false, reason: "full" };
+  const created = await createSignup(db, actor, fields);
+  if (!created.ok) return created;
+  const after = await first(
+    db,
+    "SELECT COUNT(*) AS filled FROM signups WHERE slot_id = ? AND struck = 0",
+    [fields.slot_id],
+  );
+  if (Number(after?.filled) > Number(slot.needed)) {
+    await db.prepare("UPDATE signups SET struck = 1, struck_at = ?, struck_by = ? WHERE id = ?").bind(new Date().toISOString(), actor.name, created.row.id).run();
+    return { ok: false, reason: "full" };
+  }
+  return created;
+}
+
+export function countRecentOpenShiftEmails(db, personId, sinceIso) {
+  return first(
+    db,
+    "SELECT COUNT(*) AS n FROM notification_log WHERE person_id = ? AND kind = 'open_shift' AND status = 'sent' AND created_at >= ?",
+    [personId, sinceIso],
+  );
 }

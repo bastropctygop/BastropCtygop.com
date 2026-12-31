@@ -256,7 +256,7 @@ export function empty(text) {
   return `<p class="empty">${esc(text)}</p>`;
 }
 
-const COORDINATOR_NAV = new Set(["/admin/dashboard", "/admin/calendar", "/admin/office", "/admin/requests", "/admin/about"]);
+const COORDINATOR_NAV = new Set(["/admin/dashboard", "/admin/calendar", "/admin/office", "/admin/people", "/admin/requests", "/admin/about"]);
 const CHAIR_NAV = new Set(["/admin/dashboard", "/admin/calendar", "/admin/people"]);
 
 /**
@@ -314,7 +314,7 @@ export function layout(opts) {
         <form method="post" action="/admin/logout" class="logout">${hidden("_action", "logout")}<button type="submit">Log out</button></form>`
       : `<a class="site-link" href="/">Back to the website</a>`;
   const brand = opts.publicPage
-    ? `<a class="brand" href="/"><small>Bastrop County Republican Party</small>Meeting RSVP</a>`
+    ? `<a class="brand" href="/"><small>Bastrop County Republican Party</small>${esc(opts.publicLabel || "Meeting RSVP")}</a>`
     : `<a class="brand" href="${opts.session ? "/admin/dashboard" : "/admin"}"><small>Bastrop County Republican Party</small>Staff area</a>`;
   const banner = notice ? `<p class="notice ${notice.tone}" role="status">${esc(notice.text)}</p>` : "";
   return `<!DOCTYPE html>

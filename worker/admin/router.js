@@ -32,6 +32,7 @@ import { countPendingEventRequests } from "./intake-data.js";
 import { peopleCreate, peopleList, peopleOne } from "./people.js";
 import { requestAction, requestEdit, requestsPage } from "./requests.js";
 import { rsvpPage } from "./rsvp.js";
+import { shiftClaimPage, shiftOptOutPage } from "./shift-claim.js";
 import { ensureSchema } from "./schema.js";
 import { notificationsPage, settingsPage } from "./settings.js";
 import { userOne, usersPage } from "./users.js";
@@ -72,6 +73,8 @@ export async function handleAdminRequest(request, env) {
       return problem("That request was blocked.", 403);
     }
     if (path === "/rsvp") return rsvpPage({ request, env, url, db });
+    if (path === "/shift") return shiftClaimPage({ request, env, url, db });
+    if (path === "/shift-optout") return shiftOptOutPage({ request, env, url, db });
     if (path === "/admin/login" && request.method === "POST") return handleLogin(request, env, url, db);
     if (path === "/admin/logout" && request.method === "POST") return handleLogout(url);
     const session = await readSession(request, env, db);
@@ -132,15 +135,16 @@ function staffAllowed(session, path, method) {
  */
 function chairAllowed(path, method) {
   if (method === "GET" && (path === "/admin/dashboard" || path === "/admin/calendar" || path === "/admin/calendar/print" || path === "/admin/people")) return true;
-  if (method === "GET" && /^\/admin\/people\/[0-9a-f-]{36}$/i.test(path)) return true;
+  if ((method === "GET" || method === "POST") && /^\/admin\/people\/[0-9a-f-]{36}$/i.test(path)) return true;
   if (/^\/admin\/events\/[0-9a-f-]{36}$/i.test(path) && (method === "GET" || method === "POST")) return true;
   return false;
 }
 
 function coordinatorAllowed(path, method) {
-  if (method === "GET" && (path === "/admin/dashboard" || path === "/admin/calendar" || path === "/admin/calendar/print" || path === "/admin/office" || path === "/admin/about" || path === "/admin/requests" || path === "/admin/events" || path === "/admin/events/new")) {
+  if (method === "GET" && (path === "/admin/dashboard" || path === "/admin/calendar" || path === "/admin/calendar/print" || path === "/admin/office" || path === "/admin/about" || path === "/admin/requests" || path === "/admin/events" || path === "/admin/events/new" || path === "/admin/people")) {
     return true;
   }
+  if ((method === "GET" || method === "POST") && /^\/admin\/people\/[0-9a-f-]{36}$/i.test(path)) return true;
   if (method === "POST" && (path === "/admin/office" || path === "/admin/events")) return true;
   if (/^\/admin\/requests\/[0-9a-f-]{36}(\/edit)?$/i.test(path)) return method === "GET" || method === "POST";
   if (/^\/admin\/events\/[0-9a-f-]{36}$/i.test(path) && (method === "GET" || method === "POST")) return true;

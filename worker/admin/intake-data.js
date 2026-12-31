@@ -2,8 +2,9 @@
  * Event requests and volunteer sign-ups. Writes are paired with a revision.
  * Struck rows stay in the database.
  */
-import { getEvent, restoreEvent, strikeEvent, updateEvent } from "./data.js";
+import { createAvailability, getEvent, restoreEvent, strikeEvent, updateEvent } from "./data.js";
 import { revisionStatement } from "./revisions.js";
+import { rowsFromPresets } from "./availability.js";
 import { calendarTimes, hoursLabel } from "../intake-fields.js";
 
 const REQUEST_KEYS = [
@@ -395,7 +396,7 @@ export function getVolunteerSignupForPerson(db, personId) {
 
 /**
  * @param {D1Database} db
- * @param {Record<string, string> & { interests: string[] }} input
+ * @param {Record<string, string> & { interests: string[], availability?: string[] }} input
  * @param {string} ipHash
  */
 export async function createVolunteerSignup(db, input, ipHash) {
@@ -469,6 +470,9 @@ export async function createVolunteerSignup(db, input, ipHash) {
     ),
     revisionStatement(db, { entityType: "volunteer_signups", entityId: signupId, action: "create", actor, before: null, after: signup }),
   ]);
+  for (const row of rowsFromPresets(input.availability || [])) {
+    await createAvailability(db, actor, { person_id: personId, weekday: row.weekday, start_time: row.start_time, end_time: row.end_time });
+  }
   return { person, signup };
 }
 

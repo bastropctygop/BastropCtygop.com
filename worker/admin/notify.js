@@ -5,7 +5,9 @@
 import { ensureSchema } from "./schema.js";
 import { PARTY_INBOX } from "../contact-directory.js";
 import { emailsEnabled, intakeEmailsEnabled, sendAdminEmail, sendIntakeEmail } from "./mail.js";
-import { signRsvpToken } from "./auth.js";
+import { signRsvpToken, signShiftToken } from "./auth.js";
+import { openOfficeShiftsLaterThisMonth, personMatchesOpenShift, underOpenShiftEmailCap } from "./availability.js";
+import { countRecentOpenShiftEmails, listAllAvailability, notificationWasSent } from "./data.js";
 import {
   addDays,
   chicagoParts,
@@ -206,36 +208,119 @@ export async function planNotifications(db, env, context) {
 
   if (dayOfMonth(today) <= 7) {
     const month = today.slice(0, 7);
-    const chairs = await all(
-      db,
-      "SELECT id, name, email FROM people WHERE struck = 0 AND role = 'precinct_chair'",
-    );
-    const shiftSignups = new Set(
-      signups
-        .filter((signup) => {
-          if (signup.slot_struck) return false;
-          const event = eventById.get(signup.event_id);
-          return event && event.kind === "shift" && String(event.starts_at).startsWith(month);
-        })
-        .map((signup) => signup.person_id),
-    );
-    for (const chair of chairs) {
-      if (shiftSignups.has(chair.id)) continue;
-      const email = validEmail(chair.email);
-      if (!email) continue;
+    const openLater = openOfficeShiftsLaterThisMonth(events, slots, today);
+    if (openLater.length) {
+      const chairs = await all(
+        db,
+        "SELECT id, name, email FROM people WHERE struck = 0 AND role = 'precinct_chair'",
+      );
+      const shiftSignups = new Set(
+        signups
+          .filter((signup) => {
+            if (signup.slot_struck) return false;
+            const event = eventById.get(signup.event_id);
+            return event && event.kind === "shift" && String(event.starts_at).startsWith(month);
+          })
+          .map((signup) => signup.person_id),
+      );
+      const openLines = openLater.map((event) => `- ${formatRange(event.starts_at, event.ends_at)} · ${origin}/admin/events/${event.id}`).join("\n");
+      for (const chair of chairs) {
+        if (shiftSignups.has(chair.id)) continue;
+        const email = validEmail(chair.email);
+        if (!email) continue;
+        planned.push({
+          kind: "office_nudge",
+          dedupeKey: `office_nudge:${chair.id}:${month}`,
+          personId: chair.id,
+          email,
+          subject: `[bastropctygop.com] Office shift signup for ${formatMonth(month)}`,
+          body: [
+            `Hello ${chair.name},`,
+            "",
+            `The office volunteer calendar for ${formatMonth(month)} does not have a shift with your name yet.`,
+            "Precinct chairs are asked to cover one office shift this month.",
+            "",
+            "These office shifts still have an open spot:",
+            openLines,
+            "",
+            `Sign up here: ${origin}/admin/office`,
+            "",
+            "Thank you.",
+          ].join("\n"),
+        });
+      }
+    }
+  }
+
+  const openStart = `${addDays(today, 1)}T00:00`;
+  const openEnd = `${addDays(today, 8)}T00:00`;
+  const upcomingOpen = events.filter((event) => event.kind === "shift" && event.starts_at >= openStart && event.starts_at < openEnd);
+  if (upcomingOpen.length) {
+    const people = await all(db, "SELECT id, name, email, struck, no_shift_emails FROM people WHERE struck = 0");
+    const availability = await listAllAvailability(db);
+    const availabilityByPerson = new Map();
+    for (const row of availability) {
+      if (!availabilityByPerson.has(row.person_id)) availabilityByPerson.set(row.person_id, []);
+      availabilityByPerson.get(row.person_id).push(row);
+    }
+    const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    for (const person of people) {
+      const email = validEmail(person.email);
+      if (!email || Number(person.no_shift_emails)) continue;
+      const signedUpEventIds = new Set(signups.filter((signup) => signup.person_id === person.id && !signup.slot_struck).map((signup) => signup.event_id));
+      const monthShiftMonths = new Set(
+        signups
+          .filter((signup) => signup.person_id === person.id && !signup.slot_struck)
+          .map((signup) => eventById.get(signup.event_id))
+          .filter((event) => event && event.kind === "shift")
+          .map((event) => String(event.starts_at).slice(0, 7)),
+      );
+      const matches = [];
+      for (const event of upcomingOpen) {
+        const slot = slots.find((item) => item.event_id === event.id && Number(item.filled) < Number(item.needed));
+        if (!slot) continue;
+        const already = await notificationWasSent(db, `open_shift_slot:${person.id}:${event.id}`);
+        if (already) continue;
+        if (!personMatchesOpenShift({
+          email,
+          struck: person.struck,
+          noShiftEmails: person.no_shift_emails,
+          availability: availabilityByPerson.get(person.id) || [],
+          signedUpEventIds,
+          monthShiftMonths,
+        }, { ...event, filled: slot.filled, needed: slot.needed })) continue;
+        matches.push({ event, slot });
+      }
+      if (!matches.length) continue;
+      const recent = await countRecentOpenShiftEmails(db, person.id, since);
+      if (!underOpenShiftEmailCap(recent?.n)) continue;
+      const lines = [];
+      for (const match of matches) {
+        const token = await signShiftToken(env.ADMIN_SESSION_SECRET || "", {
+          kind: "shift",
+          pid: person.id,
+          eid: match.event.id,
+          sid: match.slot.id,
+        });
+        lines.push(`- ${formatRange(match.event.starts_at, match.event.ends_at)} · Take this shift: ${origin}/shift?token=${token}&take=1`);
+      }
+      const opt = await signShiftToken(env.ADMIN_SESSION_SECRET || "", { kind: "optout", pid: person.id });
       planned.push({
-        kind: "office_nudge",
-        dedupeKey: `office_nudge:${chair.id}:${month}`,
-        personId: chair.id,
+        kind: "open_shift",
+        dedupeKey: `open_shift:${person.id}:${today}`,
+        extraKeys: matches.map((match) => `open_shift_slot:${person.id}:${match.event.id}`),
+        personId: person.id,
         email,
-        subject: `[bastropctygop.com] Office shift signup for ${formatMonth(month)}`,
+        subject: "[bastropctygop.com] Open office shifts that match your availability",
         body: [
-          `Hello ${chair.name},`,
+          `Hello ${person.name},`,
           "",
-          `The office volunteer calendar for ${formatMonth(month)} does not have a shift with your name yet.`,
-          "Precinct chairs are asked to cover one office shift this month.",
+          "These office shifts still need someone, and they fit the availability on your People record:",
           "",
-          `Sign up here: ${origin}/admin/office`,
+          lines.join("\n"),
+          "",
+          "To change your availability, sign in and open My availability, or ask the office.",
+          `To stop these emails: ${origin}/shift-optout?token=${opt}`,
           "",
           "Thank you.",
         ].join("\n"),
@@ -387,8 +472,16 @@ export async function runNotifications(env, db, options) {
       result.sent ? "" : result.reason || "",
       now,
     ).run();
-    if (result.sent) sent += 1;
-    else failed += 1;
+    if (result.sent) {
+      sent += 1;
+      for (const extra of message.extraKeys || []) {
+        await db.prepare(
+          `INSERT INTO notification_log (
+            id, kind, dedupe_key, recipient_email, person_id, subject, body, status, detail, created_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, 'sent', '', ?)`,
+        ).bind(crypto.randomUUID(), message.kind, extra, message.email, message.personId, message.subject, "", now).run();
+      }
+    } else failed += 1;
   }
   console.log(JSON.stringify({ message: "admin notifications finished", sent, failed }));
   return { sent, failed, reason: "sent", emailsEnabled: enabled, intakeEmailsEnabled: intakeOn, planned };
