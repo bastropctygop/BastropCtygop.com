@@ -6,8 +6,10 @@ import {
   getSlot,
   listEventsBetween,
   listPeople,
+  listSignupNamesBetween,
   listSlotsBetween,
 } from "./data.js";
+import { compactNames, groupSignupNames, officeOpenHint } from "./calendar-names.js";
 import { empty, esc, field, hidden, kindLabel, page, personOptions, submit } from "./html.js";
 import { hasRole } from "./roles.js";
 import { formText, isUuid, readForm, redirect } from "./http.js";
@@ -26,11 +28,34 @@ function signupButtons(eventId) {
 }
 
 /**
+ * @param {string[]} names
+ */
+function namesHtml(names) {
+  const compact = compactNames(names);
+  if (!compact.text) return "";
+  return `<span class="cal-names" title="${esc(compact.title)}">${esc(compact.text)}</span>`;
+}
+
+/**
+ * @param {any} event
+ * @param {Map<string, string[]>} namesByEvent
+ * @param {Map<string, any[]>} slotsByEvent
+ */
+function eventSignupHtml(event, namesByEvent, slotsByEvent) {
+  const names = namesHtml(namesByEvent.get(event.id) || []);
+  const hint = officeOpenHint(event, slotsByEvent.get(event.id) || []);
+  const open = hint ? `<span class="cal-open">${esc(hint)}</span>` : "";
+  return `${names}${open}`;
+}
+
+/**
  * @param {string} ym
  * @param {any[]} events
  * @param {string} today
+ * @param {Map<string, string[]>} namesByEvent
+ * @param {Map<string, any[]>} slotsByEvent
  */
-function renderMonth(ym, events, today) {
+function renderMonth(ym, events, today, namesByEvent, slotsByEvent) {
   const byDay = new Map();
   for (const event of events) {
     const day = String(event.starts_at).slice(0, 10);
@@ -41,11 +66,23 @@ function renderMonth(ym, events, today) {
     if (!day) return `<div class="cal-day empty"></div>`;
     const items = (byDay.get(day) || []).map((event) => {
       const cls = ["cal-event", event.kind, event.struck ? "struck" : ""].filter(Boolean).join(" ");
-      return `<a class="${cls}" href="/admin/events/${esc(event.id)}" title="${esc(event.title)}">${esc(String(event.starts_at).slice(11, 16))} ${esc(event.title)}</a>${event.struck ? "" : signupButtons(event.id)}`;
+      return `<a class="${cls}" href="/admin/events/${esc(event.id)}" title="${esc(event.title)}">${esc(String(event.starts_at).slice(11, 16))} ${esc(event.title)}</a>${eventSignupHtml(event, namesByEvent, slotsByEvent)}${event.struck ? "" : signupButtons(event.id)}`;
     }).join("");
     return `<div class="cal-day${day === today ? " today" : ""}"><span class="cal-num">${Number(day.slice(8))}</span>${items}</div>`;
   }).join("");
   return `<section class="card"><h2>${esc(formatMonth(ym))}</h2><div class="cal-head">${WEEKDAYS.map((day) => `<span>${day}</span>`).join("")}</div><div class="cal-grid">${cells}</div></section>`;
+}
+
+/**
+ * @param {any[]} slots
+ */
+function slotsByEventId(slots) {
+  const map = new Map();
+  for (const slot of slots) {
+    if (!map.has(slot.event_id)) map.set(slot.event_id, []);
+    map.get(slot.event_id).push(slot);
+  }
+  return map;
 }
 
 /**
@@ -56,6 +93,12 @@ export async function calendarPage(ctx) {
   const window = quarterWindow(parts.day);
   const view = ctx.url.searchParams.get("view") || "month";
   const events = await listEventsBetween(ctx.db, window.startLocal, window.endLocal);
+  const [signupRows, slots] = await Promise.all([
+    listSignupNamesBetween(ctx.db, window.startLocal, window.endLocal),
+    listSlotsBetween(ctx.db, window.startLocal, window.endLocal),
+  ]);
+  const namesByEvent = groupSignupNames(signupRows);
+  const slotsByEvent = slotsByEventId(slots);
   const people = view === "person" ? await listPeople(ctx.db) : [];
   const selected = ctx.url.searchParams.get("person") || "";
   const tabs = `<p class="actions">
@@ -68,11 +111,12 @@ export async function calendarPage(ctx) {
   if (view === "list") {
     const rows = events.filter((event) => String(event.starts_at) >= window.listStart);
     body += rows.length
-      ? `<div class="card"><table class="stack"><thead><tr><th>When</th><th>What</th><th>Type</th><th>Owner</th><th>Sign up</th></tr></thead><tbody>${rows.map((event) => `<tr class="${event.struck ? "struck" : ""}">
+      ? `<div class="card"><table class="stack"><thead><tr><th>When</th><th>What</th><th>Type</th><th>Owner</th><th>Signed up</th><th>Sign up</th></tr></thead><tbody>${rows.map((event) => `<tr class="${event.struck ? "struck" : ""}">
           <td data-label="When">${esc(formatRange(event.starts_at, event.ends_at))}</td>
           <td data-label="What"><a href="/admin/events/${esc(event.id)}">${esc(event.title)}</a>${hasRole(ctx.session, "admin") || hasRole(ctx.session, "event_coordinator") ? ` · <a href="/admin/events/${esc(event.id)}">Edit</a>` : ""}${event.location ? `<br><span class="meta">${esc(event.location)}</span>` : ""}</td>
           <td data-label="Type">${esc(kindLabel(event.kind))}</td>
           <td data-label="Owner">${esc(event.owner_name || "—")}</td>
+          <td data-label="Signed up">${eventSignupHtml(event, namesByEvent, slotsByEvent) || "—"}</td>
           <td data-label="Sign up">${event.struck ? "" : signupButtons(event.id)}</td>
         </tr>`).join("")}</tbody></table></div>`
       : `<div class="card">${empty("Nothing is scheduled in the next 3 months.")}</div>`;
@@ -92,7 +136,7 @@ export async function calendarPage(ctx) {
       body += `<div class="grid"><section class="card"><h2>Shifts and spots</h2>${signups}</section><section class="card"><h2>Meetings</h2>${invites}</section></div>`;
     }
   } else {
-    body += window.months.map((ym) => renderMonth(ym, events, parts.day)).join("");
+    body += window.months.map((ym) => renderMonth(ym, events, parts.day, namesByEvent, slotsByEvent)).join("");
   }
   return page({ title: "Calendar", session: ctx.session, path: ctx.path, notice: ctx.url.searchParams.get("notice"), body });
 }
@@ -116,13 +160,13 @@ export async function officePage(ctx) {
   const parts = chicagoParts();
   const window = quarterWindow(parts.day);
   const events = (await listEventsBetween(ctx.db, window.startLocal, window.endLocal)).filter((event) => event.kind === "shift");
-  const slots = await listSlotsBetween(ctx.db, window.startLocal, window.endLocal);
-  const people = await listPeople(ctx.db);
-  const slotsByEvent = new Map();
-  for (const slot of slots) {
-    if (!slotsByEvent.has(slot.event_id)) slotsByEvent.set(slot.event_id, []);
-    slotsByEvent.get(slot.event_id).push(slot);
-  }
+  const [slots, signupRows, people] = await Promise.all([
+    listSlotsBetween(ctx.db, window.startLocal, window.endLocal),
+    listSignupNamesBetween(ctx.db, window.startLocal, window.endLocal),
+    listPeople(ctx.db),
+  ]);
+  const slotsByEvent = slotsByEventId(slots);
+  const namesByEvent = groupSignupNames(signupRows);
   const open = events.filter((event) => !event.struck && (slotsByEvent.get(event.id) || []).some((slot) => !slot.struck && Number(slot.filled) < Number(slot.needed)));
   const forms = open.map((event) => {
     const spot = (slotsByEvent.get(event.id) || []).find((slot) => !slot.struck && Number(slot.filled) < Number(slot.needed));
@@ -131,6 +175,7 @@ export async function officePage(ctx) {
       ${hidden("slot_id", spot.id)}
       <h2 class=""><a href="/admin/events/${esc(event.id)}">${esc(event.title)}</a></h2>
       <p class="meta">${esc(formatRange(event.starts_at, event.ends_at))}${event.location ? ` · ${esc(event.location)}` : ""} · ${esc(spot.role)} ${esc(spot.filled)} of ${esc(spot.needed)}</p>
+      ${namesHtml(namesByEvent.get(event.id) || []) ? `<p class="cal-names" title="${esc(compactNames(namesByEvent.get(event.id) || []).title)}">Signed up: ${esc(compactNames(namesByEvent.get(event.id) || []).text)}</p>` : ""}
       ${field({ label: "Person", name: "person_id", value: "", options: personOptions(people, "", "Choose a person") })}
       ${submit("Sign up")}
     </form>`;
@@ -138,7 +183,7 @@ export async function officePage(ctx) {
   const body = `
     <div class="actions" style="justify-content:space-between"><h1>Office calendar</h1><a class="button" href="/admin/events/new?kind=shift">Add a shift</a></div>
     <p class="meta">Office coverage for the next 3 months. Precinct chairs are asked to take one shift each month.</p>
-    ${window.months.map((ym) => renderMonth(ym, events, parts.day)).join("")}
+    ${window.months.map((ym) => renderMonth(ym, events, parts.day, namesByEvent, slotsByEvent)).join("")}
     <h2>Open shifts</h2>
     ${forms || `<div class="card">${empty("Every office shift in this window is filled.")}</div>`}`;
   return page({ title: "Office calendar", session: ctx.session, path: ctx.path, notice: ctx.url.searchParams.get("notice"), body });
