@@ -15,6 +15,7 @@ import {
   markExistingOverlaps,
   monthBounds,
   monthOffsetBounds,
+  overlappingRowPair,
   planCopiedShifts,
   planRecurringShifts,
   rangeLength,
@@ -54,25 +55,37 @@ function readShared(form) {
  * @param {FormData} form
  */
 function readWeekdays(form) {
-  /** @type {Record<number, { start: string, end: string, needed: number }>} */
+  /** @type {Record<number, Array<{ start: string, end: string, needed: number }>>} */
   const days = {};
   /** @type {Record<string, string>} */
   const errors = {};
   for (const value of formList(form, "weekday")) {
     const index = Number(value);
     if (!Number.isInteger(index) || index < 0 || index > 6) continue;
-    const start = formText(form, `start_${index}`, 5);
-    const end = formText(form, `end_${index}`, 5);
-    const needed = Number(formText(form, `needed_${index}`, 4) || "1");
-    if (!isTime(start) || !isTime(end) || end <= start) {
-      errors[`day_${index}`] = `${WEEKDAY_LABELS[index]} needs a start and a later end time.`;
+    const count = Math.max(1, Number(formText(form, `rowcount_${index}`, 3) || "1"));
+    /** @type {Array<{ start: string, end: string, needed: number }>} */
+    const rows = [];
+    for (let row = 0; row < count; row += 1) {
+      const start = formText(form, `start_${index}_${row}`, 5);
+      const end = formText(form, `end_${index}_${row}`, 5);
+      const needed = Number(formText(form, `needed_${index}_${row}`, 4) || "1");
+      if (!isTime(start) || !isTime(end) || end <= start) {
+        errors[`day_${index}`] = `${WEEKDAY_LABELS[index]} needs a start and a later end time on every shift.`;
+        break;
+      }
+      if (!Number.isInteger(needed) || needed < 1 || needed > 100) {
+        errors[`day_${index}`] = `${WEEKDAY_LABELS[index]} needs 1 to 100 people on every shift.`;
+        break;
+      }
+      rows.push({ start, end, needed });
+    }
+    if (errors[`day_${index}`]) continue;
+    const clash = overlappingRowPair(rows);
+    if (clash) {
+      errors[`day_${index}`] = `${WEEKDAY_LABELS[index]} shifts overlap. Back-to-back times such as 10:00–14:00 and 14:00–18:00 are allowed.`;
       continue;
     }
-    if (!Number.isInteger(needed) || needed < 1 || needed > 100) {
-      errors[`day_${index}`] = `${WEEKDAY_LABELS[index]} needs 1 to 100 people.`;
-      continue;
-    }
-    days[index] = { start, end, needed };
+    days[index] = rows;
   }
   if (!Object.keys(days).length && !Object.keys(errors).length) errors.weekday = "Choose at least one day of the week.";
   return { days, errors };
@@ -175,7 +188,7 @@ async function createRecurring(ctx, form) {
   const shared = readShared(form);
   const weekdays = readWeekdays(form);
   if (!isDay(start) || !isDay(end) || end < start || Object.keys(weekdays.errors).length) {
-    return redirect("/admin/office?notice=forbidden");
+    return officeFormsPage(ctx, { errors: weekdays.errors, values: formSnapshot(form) });
   }
   const planned = markExistingOverlaps(
     planRecurringShifts({ start, end, days: weekdays.days }).map((row) => ({ ...row, ...shared })),
@@ -330,7 +343,14 @@ export async function handleOfficeBulk(ctx, form) {
  * @param {{ errors?: Record<string, string>, values?: Record<string, string> }} [state]
  */
 export async function officeFormsPage(ctx, state = {}) {
-  return officeScheduleForms(ctx, state);
+  const forms = await officeScheduleForms(ctx, state);
+  return page({
+    title: "Office calendar",
+    session: ctx.session,
+    path: ctx.path,
+    status: 400,
+    body: `<h1>Office calendar</h1>${forms}<p><a href="/admin/office">Back to the office calendar</a></p>`,
+  });
 }
 
 /**
@@ -348,13 +368,17 @@ export async function officeScheduleForms(ctx, state = {}) {
   const start = values.start_date || next.start;
   const end = values.end_date || next.end;
   const dayRows = WEEKDAY_LABELS.map((label, index) => {
-    const checked = values.weekday ? formListFromValues(values, index) : index === 2 || index === 6;
+    const checked = Object.keys(values).length ? formListFromValues(values, index) : index === 2 || index === 6;
     const defaults = index === 6 ? { start: "10:00", end: "14:00" } : { start: "15:00", end: "19:00" };
-    return `<div class="shift-day">
+    const count = Math.max(1, Number(values[`rowcount_${index}`] || "1"));
+    const slots = Array.from({ length: count }, (_, row) => shiftSlotHtml(index, row, values, defaults)).join("");
+    return `<div class="shift-day" data-weekday="${index}">
       <label class="check"><input type="checkbox" name="weekday" value="${index}"${checked ? " checked" : ""}> ${label}</label>
-      ${field({ label: "Start", name: `start_${index}`, type: "time", value: values[`start_${index}`] || defaults.start })}
-      ${field({ label: "End", name: `end_${index}`, type: "time", value: values[`end_${index}`] || defaults.end })}
-      ${field({ label: "People needed", name: `needed_${index}`, type: "number", value: values[`needed_${index}`] || "1", min: 1, max: 100 })}
+      <input type="hidden" name="rowcount_${index}" value="${count}">
+      <div class="shift-slots">${slots}</div>
+      <div class="actions">
+        <button type="button" class="secondary add-slot">+ Add another shift</button>
+      </div>
       ${errors[`day_${index}`] ? `<p class="error">${esc(errors[`day_${index}`])}</p>` : ""}
     </div>`;
   }).join("");
@@ -385,6 +409,8 @@ export async function officeScheduleForms(ctx, state = {}) {
         <button type="button" class="secondary" data-month-pick="1">Next month</button>
       </div>
       ${errors.weekday ? `<p class="error">${esc(errors.weekday)}</p>` : ""}
+      <p class="meta">Each checked day can have more than one shift. Back-to-back times are allowed. Overlapping times are not.</p>
+      <p class="actions"><button type="button" class="secondary" data-copy-saturday>Copy Saturday’s shifts to checked days</button></p>
       ${dayRows}
       ${field({ label: "Title", name: "title", value: values.title || DEFAULT_SHIFT_TITLE, maxlength: 160 })}
       ${field({ label: "Location", name: "location", value: values.location || OFFICE_LOCATION, maxlength: 200 })}
@@ -414,4 +440,19 @@ export async function officeScheduleForms(ctx, state = {}) {
  */
 function formListFromValues(values, index) {
   return String(values[`weekday_${index}`] || "") === "1";
+}
+
+/**
+ * @param {number} day
+ * @param {number} row
+ * @param {Record<string, string>} values
+ * @param {{ start: string, end: string }} defaults
+ */
+function shiftSlotHtml(day, row, values, defaults) {
+  return `<div class="shift-slot">
+    ${field({ label: "Start", name: `start_${day}_${row}`, type: "time", value: values[`start_${day}_${row}`] || defaults.start })}
+    ${field({ label: "End", name: `end_${day}_${row}`, type: "time", value: values[`end_${day}_${row}`] || defaults.end })}
+    ${field({ label: "People needed", name: `needed_${day}_${row}`, type: "number", value: values[`needed_${day}_${row}`] || "1", min: 1, max: 100 })}
+    <button type="button" class="quiet remove-slot" aria-label="Remove shift">×</button>
+  </div>`;
 }

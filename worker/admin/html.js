@@ -383,8 +383,10 @@ export function layout(opts) {
     .cal-signup button { min-height: 28px; padding: 0.1rem 0.35rem; font-size: 0.68rem; }
     .cal-names { display: block; margin-top: 0.1rem; color: #4A4A4A; font-size: 0.64rem; line-height: 1.25; }
     .cal-open { display: block; margin-top: 0.05rem; color: #9A1C2C; font-size: 0.64rem; font-weight: 700; }
-    .shift-day { display: grid; grid-template-columns: 5.5rem repeat(3, minmax(0, 1fr)); gap: 0.5rem; align-items: end; margin: 0.4rem 0; }
-    @media (max-width: 700px) { .shift-day { grid-template-columns: 1fr; } }
+    .shift-day { border: 1px solid #E5E5E5; border-radius: 0.6rem; padding: 0.6rem; margin: 0.6rem 0; }
+    .shift-slot { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 0.5rem; align-items: end; }
+    .shift-slot .remove-slot { min-width: 44px; margin-bottom: 0.9rem; }
+    @media (max-width: 700px) { .shift-slot { grid-template-columns: 1fr; } }
     .cal-event.meeting { border-left-color: #0D3B66; }
     .cal-event.shift { border-left-color: #F2B705; }
     .login-card { max-width: 28rem; margin: 1.5rem auto; }
