@@ -369,6 +369,107 @@ export async function createEvent(db, actor, fields) {
 }
 
 /**
+ * Create several office shifts and their Office coverage spots in one transaction.
+ * @param {D1Database} db
+ * @param {{ name: string, userId?: string | null }} actor
+ * @param {Array<{ title: string, description?: string, location?: string, starts_at: string, ends_at: string, owner_id?: string | null, needed?: number }>} shifts
+ */
+export async function createOfficeShiftsBulk(db, actor, shifts) {
+  /** @type {D1PreparedStatement[]} */
+  const statements = [];
+  const created = [];
+  for (const fields of shifts) {
+    const { now, by } = stamp(actor);
+    const row = pick(
+      {
+        id: crypto.randomUUID(),
+        kind: "shift",
+        title: fields.title,
+        description: fields.description || "",
+        location: fields.location || "",
+        starts_at: fields.starts_at,
+        ends_at: fields.ends_at || "",
+        owner_id: fields.owner_id || null,
+        minutes: "",
+        struck: 0,
+        struck_at: null,
+        struck_by: null,
+        created_at: now,
+        updated_at: now,
+        created_by: by,
+        updated_by: by,
+      },
+      EVENT_KEYS,
+    );
+    statements.push(
+      db.prepare(
+        `INSERT INTO events (
+          id, kind, title, description, location, starts_at, ends_at, owner_id, minutes,
+          struck, struck_at, struck_by, created_at, updated_at, created_by, updated_by
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, '', 0, NULL, NULL, ?, ?, ?, ?)`,
+      ).bind(
+        row.id, row.kind, row.title, row.description, row.location, row.starts_at, row.ends_at, row.owner_id,
+        row.created_at, row.updated_at, row.created_by, row.updated_by,
+      ),
+      revisionStatement(db, {
+        entityType: "events",
+        entityId: String(row.id),
+        action: "create",
+        actor,
+        before: null,
+        after: { ...row, note: "Created in bulk" },
+      }),
+    );
+    const slot = slotStatements(db, actor, {
+      event_id: row.id,
+      role: "Office coverage",
+      needed: fields.needed || 1,
+      default_hours: null,
+    });
+    statements.push(...slot.statements);
+    created.push(row);
+  }
+  if (statements.length) await db.batch(statements);
+  return created;
+}
+
+/**
+ * Soft-remove several office shifts in one transaction.
+ * @param {D1Database} db
+ * @param {{ name: string, userId?: string | null }} actor
+ * @param {string[]} ids
+ */
+export async function strikeOfficeShiftsBulk(db, actor, ids) {
+  /** @type {D1PreparedStatement[]} */
+  const statements = [];
+  const { now, by } = stamp(actor);
+  for (const id of ids) {
+    const current = await getEvent(db, id);
+    if (!current || current.kind !== "shift" || Number(current.struck) === 1) continue;
+    const before = pick(current, EVENT_KEYS);
+    const after = pick(
+      { ...before, struck: 1, struck_at: now, struck_by: by, updated_at: now, updated_by: by },
+      EVENT_KEYS,
+    );
+    statements.push(
+      db.prepare(
+        "UPDATE events SET struck = 1, struck_at = ?, struck_by = ?, updated_at = ?, updated_by = ? WHERE id = ?",
+      ).bind(after.struck_at, after.struck_by, after.updated_at, after.updated_by, id),
+      revisionStatement(db, {
+        entityType: "events",
+        entityId: id,
+        action: "strike",
+        actor,
+        before,
+        after: { ...after, note: "Removed in bulk" },
+      }),
+    );
+  }
+  if (statements.length) await db.batch(statements);
+  return statements.length / 2;
+}
+
+/**
  * @param {D1Database} db
  * @param {{ name: string, userId?: string | null }} actor
  * @param {string} id

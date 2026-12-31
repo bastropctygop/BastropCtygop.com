@@ -127,10 +127,13 @@ const SECTIONS = [
       </ol>
       <h3>Schedule an office shift</h3>
       <ol>
-        <li>Open <strong>Office</strong> and choose <strong>Add a shift</strong>.</li>
-        <li>Enter the title, start, and end. The end is required. The location is usually the party office.</li>
+        <li>Open <strong>Office</strong> and choose <strong>Add a shift</strong> for one day, or use <strong>Add recurring shifts</strong> for a whole month.</li>
+        <li>For one shift, enter the title, start, and end. The end is required. The location is usually the party office.</li>
         <li>Leave the volunteer spot as Office coverage unless this shift needs a different job, and set how many people are needed.</li>
         <li>Choose <strong>Create</strong>. The shift appears on the office calendar. Use the sign-up box on an open shift, or open the shift and sign someone up there.</li>
+        <li>For a weekly pattern, open <strong>Add recurring shifts</strong>. The dates default to next month. Check Tuesday and Saturday, or any other days, and set each day’s start, end, and people needed. Preview the list, then choose <strong>Create shifts</strong>. Dates that already have an overlapping office shift are skipped.</li>
+        <li><strong>Copy last month</strong> repeats last month’s office shifts on the same weekday pattern. It copies times and people needed, not the sign-ups.</li>
+        <li>An Admin can use <strong>Remove shifts in range</strong> to clear a stretch of shifts before entering new hours. Those shifts stay restorable.</li>
       </ol>
       <h3>Set up a meeting, invite people, and record minutes</h3>
       <ol>

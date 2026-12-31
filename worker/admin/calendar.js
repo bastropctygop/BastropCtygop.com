@@ -9,6 +9,7 @@ import {
   listSignupNamesBetween,
   listSlotsBetween,
 } from "./data.js";
+import { canManageOfficeShifts, handleOfficeBulk, officeScheduleForms } from "./office-bulk.js";
 import { compactNames, groupSignupNames, officeOpenHint } from "./calendar-names.js";
 import { isYearMonth, printTimeRange } from "./calendar-print.js";
 import { empty, esc, field, hidden, kindLabel, page, personOptions, submit } from "./html.js";
@@ -262,6 +263,8 @@ export async function calendarPrintPage(ctx) {
 export async function officePage(ctx) {
   if (ctx.request.method === "POST") {
     const form = await readForm(ctx.request);
+    const bulk = await handleOfficeBulk(ctx, form);
+    if (bulk) return bulk;
     const slotId = formText(form, "slot_id", 40);
     const personId = formText(form, "person_id", 40);
     const slot = isUuid(slotId) ? await getSlot(ctx.db, slotId) : null;
@@ -295,9 +298,21 @@ export async function officePage(ctx) {
       ${submit("Sign up")}
     </form>`;
   }).join("");
+  const created = ctx.url.searchParams.get("created");
+  const skipped = ctx.url.searchParams.get("skipped");
+  const removed = ctx.url.searchParams.get("removed");
+  const bulkNotice = created != null
+    ? `<p class="notice info" role="status">Created ${esc(created)} shift${created === "1" ? "" : "s"}${Number(skipped) ? ` (${esc(skipped)} skipped, already existed)` : ""}.</p>`
+    : removed != null
+      ? `<p class="notice info" role="status">Removed ${esc(removed)} shift${removed === "1" ? "" : "s"}. They stay restorable.</p>`
+      : "";
+  const manage = canManageOfficeShifts(ctx.session);
+  const schedule = manage ? await officeScheduleForms(ctx) : "";
   const body = `
-    <div class="actions" style="justify-content:space-between"><h1>Office calendar</h1><a class="button" href="/admin/events/new?kind=shift">Add a shift</a></div>
+    <div class="actions" style="justify-content:space-between"><h1>Office calendar</h1>${manage ? `<a class="button" href="/admin/events/new?kind=shift">Add a shift</a>` : ""}</div>
+    ${bulkNotice}
     <p class="meta">Office coverage for the next 3 months. Precinct chairs are asked to take one shift each month.</p>
+    ${schedule}
     ${window.months.map((ym) => renderMonth(ym, events, parts.day, namesByEvent, slotsByEvent)).join("")}
     <h2>Open shifts</h2>
     ${forms || `<div class="card">${empty("Every office shift in this window is filled.")}</div>`}`;

@@ -22,6 +22,7 @@ import { historyPage } from "./history.js";
 import { hoursOne, hoursPage } from "./hours.js";
 import { field, page, problem, submit } from "./html.js";
 import { CALENDAR_PRINT_SCRIPT } from "./calendar-print-script.js";
+import { OFFICE_SCHEDULE_SCRIPT } from "./office-schedule-script.js";
 import { PASSWORD_TOGGLE_SCRIPT } from "./password-toggle-script.js";
 import { hasRole } from "./roles.js";
 import { formText, isUuid, jsonResponse, readForm, redirect } from "./http.js";
@@ -47,8 +48,13 @@ export async function handleAdminRequest(request, env) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
   try {
-    if ((path === "/admin/assets/password-toggle.js" || path === "/admin/assets/calendar-print.js") && request.method === "GET") {
-      return new Response(path.endsWith("calendar-print.js") ? CALENDAR_PRINT_SCRIPT : PASSWORD_TOGGLE_SCRIPT, {
+    if ((path === "/admin/assets/password-toggle.js" || path === "/admin/assets/calendar-print.js" || path === "/admin/assets/office-schedule.js") && request.method === "GET") {
+      const script = path.endsWith("calendar-print.js")
+        ? CALENDAR_PRINT_SCRIPT
+        : path.endsWith("office-schedule.js")
+          ? OFFICE_SCHEDULE_SCRIPT
+          : PASSWORD_TOGGLE_SCRIPT;
+      return new Response(script, {
         headers: {
           "Content-Type": "application/javascript; charset=utf-8",
           "Cache-Control": "public, max-age=300",
@@ -132,9 +138,10 @@ function chairAllowed(path, method) {
 }
 
 function coordinatorAllowed(path, method) {
-  if (method === "GET" && (path === "/admin/dashboard" || path === "/admin/calendar" || path === "/admin/calendar/print" || path === "/admin/about" || path === "/admin/requests" || path === "/admin/events")) {
+  if (method === "GET" && (path === "/admin/dashboard" || path === "/admin/calendar" || path === "/admin/calendar/print" || path === "/admin/office" || path === "/admin/about" || path === "/admin/requests" || path === "/admin/events" || path === "/admin/events/new")) {
     return true;
   }
+  if (method === "POST" && (path === "/admin/office" || path === "/admin/events")) return true;
   if (/^\/admin\/requests\/[0-9a-f-]{36}(\/edit)?$/i.test(path)) return method === "GET" || method === "POST";
   if (/^\/admin\/events\/[0-9a-f-]{36}$/i.test(path) && (method === "GET" || method === "POST")) return true;
   if (method === "GET" && /^\/admin\/history\/(event_requests|events)\/[A-Za-z0-9_-]{1,80}$/.test(path)) return true;
