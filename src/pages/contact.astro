@@ -46,7 +46,7 @@ const grouped = groups
         </p>
       </div>
 
-      <form id="contact-form" class="hidden bg-white rounded-xl border border-gray-medium p-6 md:p-8 space-y-5" novalidate>
+      <form id="contact-form" class="hidden bg-white rounded-xl border border-gray-medium p-6 md:p-8 space-y-5" novalidate autocomplete="off">
         <div id="contact-success" class="hidden rounded-lg bg-navy/5 border border-navy/10 p-4" role="status" tabindex="-1">
           <p class="font-bold text-navy">Message sent</p>
           <p class="text-sm text-text-secondary mt-1">Thank you. The person you chose should receive your message shortly.</p>
@@ -56,14 +56,14 @@ const grouped = groups
           <p id="contact-error-text" class="text-sm font-semibold text-red-dark"></p>
         </div>
 
-        <div class="hidden" aria-hidden="true">
-          <label for="contact-extra">Leave this blank</label>
+        <div class="absolute -left-[9999px] h-0 w-0 overflow-hidden" aria-hidden="true">
           <input
             type="text"
-            id="contact-extra"
-            name="bcrp_extra"
+            id="contact-hp"
+            name="hp_field_x"
             tabindex="-1"
-            autocomplete="off"
+            autocomplete="new-password"
+            aria-hidden="true"
             value=""
           />
         </div>

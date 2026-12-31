@@ -78,7 +78,7 @@ function stamp(actor) {
 export function listPeople(db) {
   return all(
     db,
-    `SELECT p.*, s.id AS signup_id, s.status AS signup_status, s.struck AS signup_struck,
+    `SELECT p.*, s.id AS signup_id, s.status AS signup_status, s.struck AS signup_struck, s.possible_spam AS signup_possible_spam,
         EXISTS(
           SELECT 1 FROM users u
           JOIN user_roles ur ON ur.user_id = u.id

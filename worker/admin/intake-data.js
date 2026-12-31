@@ -11,12 +11,12 @@ const REQUEST_KEYS = [
   "id", "status", "submitter_name", "submitter_email", "submitter_phone", "organization",
   "title", "category", "event_date", "event_end_date", "event_time", "location", "address",
   "description", "registration_url", "notes", "ip_hash", "event_id", "decline_reason",
-  "struck", "struck_at", "struck_by", "created_at", "updated_at", "updated_by",
+  "possible_spam", "struck", "struck_at", "struck_by", "created_at", "updated_at", "updated_by",
 ];
 
 const SIGNUP_KEYS = [
   "id", "person_id", "status", "name", "email", "phone", "precinct", "interests", "hours",
-  "comments", "ip_hash", "struck", "struck_at", "struck_by", "created_at", "updated_at", "updated_by",
+  "comments", "ip_hash", "possible_spam", "struck", "struck_at", "struck_by", "created_at", "updated_at", "updated_by",
 ];
 
 const RATE_WINDOW_MS = 15 * 60 * 1000;
@@ -108,7 +108,7 @@ export function getEventRequest(db, id) {
 
 /**
  * @param {D1Database} db
- * @param {Record<string, string>} input
+ * @param {Record<string, string> & { possible_spam?: number }} input
  * @param {string} ipHash
  */
 export async function createEventRequest(db, input, ipHash) {
@@ -135,6 +135,7 @@ export async function createEventRequest(db, input, ipHash) {
       ip_hash: ipHash,
       event_id: null,
       decline_reason: "",
+      possible_spam: input.possible_spam ? 1 : 0,
       struck: 0,
       struck_at: null,
       struck_by: null,
@@ -149,13 +150,13 @@ export async function createEventRequest(db, input, ipHash) {
       `INSERT INTO event_requests (
         id, status, submitter_name, submitter_email, submitter_phone, organization,
         title, category, event_date, event_end_date, event_time, location, address,
-        description, registration_url, notes, ip_hash, event_id, decline_reason,
+        description, registration_url, notes, ip_hash, event_id, decline_reason, possible_spam,
         struck, struck_at, struck_by, created_at, updated_at, updated_by
-      ) VALUES (?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, '', 0, NULL, NULL, ?, ?, ?)`,
+      ) VALUES (?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, '', ?, 0, NULL, NULL, ?, ?, ?)`,
     ).bind(
       row.id, row.submitter_name, row.submitter_email, row.submitter_phone, row.organization,
       row.title, row.category, row.event_date, row.event_end_date, row.event_time, row.location,
-      row.address, row.description, row.registration_url, row.notes, row.ip_hash,
+      row.address, row.description, row.registration_url, row.notes, row.ip_hash, row.possible_spam,
       row.created_at, row.updated_at, row.updated_by,
     ),
     revisionStatement(db, { entityType: "event_requests", entityId: String(row.id), action: "create", actor, before: null, after: row }),
@@ -396,7 +397,7 @@ export function getVolunteerSignupForPerson(db, personId) {
 
 /**
  * @param {D1Database} db
- * @param {Record<string, string> & { interests: string[], availability?: string[] }} input
+ * @param {Record<string, string> & { interests: string[], availability?: string[], possible_spam?: number }} input
  * @param {string} ipHash
  */
 export async function createVolunteerSignup(db, input, ipHash) {
@@ -411,6 +412,7 @@ export async function createVolunteerSignup(db, input, ipHash) {
     interests ? `Interests: ${interests}` : "",
     hours ? `Availability: ${hours}` : "",
     input.comments ? `Comments: ${input.comments}` : "",
+    input.possible_spam ? "Possible spam: the hidden field was filled." : "",
   ].filter(Boolean).join("\n");
   const person = {
     id: personId,
@@ -442,6 +444,7 @@ export async function createVolunteerSignup(db, input, ipHash) {
       hours,
       comments: input.comments,
       ip_hash: ipHash,
+      possible_spam: input.possible_spam ? 1 : 0,
       struck: 0,
       struck_at: null,
       struck_by: null,
@@ -461,12 +464,12 @@ export async function createVolunteerSignup(db, input, ipHash) {
     revisionStatement(db, { entityType: "people", entityId: personId, action: "create", actor, before: null, after: person }),
     db.prepare(
       `INSERT INTO volunteer_signups (
-        id, person_id, status, name, email, phone, precinct, interests, hours, comments, ip_hash,
+        id, person_id, status, name, email, phone, precinct, interests, hours, comments, ip_hash, possible_spam,
         struck, struck_at, struck_by, created_at, updated_at, updated_by
-      ) VALUES (?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, 0, NULL, NULL, ?, ?, ?)`,
+      ) VALUES (?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, NULL, NULL, ?, ?, ?)`,
     ).bind(
       signup.id, personId, signup.name, signup.email, signup.phone, signup.precinct, signup.interests,
-      signup.hours, signup.comments, signup.ip_hash, now, now, by,
+      signup.hours, signup.comments, signup.ip_hash, signup.possible_spam, now, now, by,
     ),
     revisionStatement(db, { entityType: "volunteer_signups", entityId: signupId, action: "create", actor, before: null, after: signup }),
   ]);

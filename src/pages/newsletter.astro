@@ -50,10 +50,9 @@ const fieldClass =
           <p id="newsletter-error-text" class="text-sm font-semibold text-red-dark"></p>
         </div>
 
-        <form id="newsletter-form" class="space-y-5" novalidate>
+        <form id="newsletter-form" class="space-y-5" novalidate autocomplete="off">
           <div class="absolute -left-[9999px] h-0 w-0 overflow-hidden" aria-hidden="true">
-            <label for="newsletter-extra">Leave this blank</label>
-            <input type="text" id="newsletter-extra" name="bcrp_extra" tabindex="-1" autocomplete="off" value="" />
+            <input type="text" id="newsletter-hp" name="hp_field_x" tabindex="-1" autocomplete="new-password" aria-hidden="true" value="" />
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-5">

@@ -266,7 +266,7 @@ function requestCard(row) {
     : "";
   const actions = `<div class="actions">${edit}${approve}${removeOrRestore}</div>${struck ? "" : `<p class="help">${esc(removeHelp)}</p>`}${decline}`;
   return `<article id="${esc(row.id)}" class="${struck ? "struck" : ""}" style="scroll-margin-top:1rem;border-top:1px solid #E5E5E5;padding-top:0.75rem;margin-top:0.75rem">
-    <h3>${esc(row.title)} <span class="badge">${esc(row.status)}</span></h3>
+    <h3>${esc(row.title)} <span class="badge">${esc(row.status)}</span>${row.possible_spam ? ' <span class="badge">Possible spam</span>' : ""}</h3>
     ${struck ? removedNote(row.struck_by, row.struck_at ? formatStamp(row.struck_at) : "") : ""}
     ${lines}
     ${eventLink}

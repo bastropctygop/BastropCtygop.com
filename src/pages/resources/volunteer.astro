@@ -62,10 +62,10 @@ const volunteerSchema = {
           action="/api/volunteer-signup"
           method="POST"
           class="p-6 md:p-10 space-y-8"
+          autocomplete="off"
         >
           <div class="absolute -left-[9999px] h-0 w-0 overflow-hidden" aria-hidden="true">
-            <label for="volunteer-extra">Leave this blank</label>
-            <input type="text" id="volunteer-extra" name="bcrp_extra" tabindex="-1" autocomplete="off" />
+            <input type="text" id="volunteer-hp" name="hp_field_x" tabindex="-1" autocomplete="new-password" aria-hidden="true" />
           </div>
 
           <!-- Contact Information Grid -->

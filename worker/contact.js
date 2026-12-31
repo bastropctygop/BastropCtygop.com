@@ -89,10 +89,7 @@ export async function handleContact(request, env) {
     return json({ ok: false, error: "We could not read that form. Please try again." }, 400);
   }
 
-  if (fields.company_url || fields.bcrp_extra) {
-    console.error(JSON.stringify({ message: "contact form honeypot" }));
-    return json({ ok: false, error: "The form could not be submitted. Please try again." }, 400);
-  }
+  const possibleSpam = Boolean(fields.hp_field_x || fields.company_url || fields.bcrp_extra);
 
   const errors = validateFields(fields);
   if (Object.keys(errors).length > 0) {
@@ -119,9 +116,10 @@ export async function handleContact(request, env) {
     return json({ ok: false, error: "Verification failed. Please try again." }, 403);
   }
 
-  const subject = `[bastropctygop.com] ${fields.subject}`;
+  const subject = `[bastropctygop.com] ${possibleSpam ? "Possible spam: " : ""}${fields.subject}`;
   const message = [
     "A visitor sent this message through bastropctygop.com.",
+    ...(possibleSpam ? ["Possible spam: the hidden field was filled."] : []),
     "",
     `For: ${personLabel}`,
     `From: ${fields.name} <${fields.email}>`,
@@ -282,6 +280,7 @@ async function readFields(request) {
     message: (raw.message || "").replace(/\u0000/g, "").trim().slice(0, 5000),
     company_url: (raw.company_url || "").trim(),
     bcrp_extra: (raw.bcrp_extra || "").trim(),
+    hp_field_x: (raw.hp_field_x || "").trim(),
     "cf-turnstile-response": (raw["cf-turnstile-response"] || "").trim(),
   };
 }

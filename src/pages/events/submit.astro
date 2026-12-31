@@ -23,10 +23,10 @@ import IntakeFormScript from '../../components/forms/IntakeFormScript.astro';
         action="/api/event-request"
         method="POST"
         class="space-y-6"
+        autocomplete="off"
       >
         <div class="absolute -left-[9999px] h-0 w-0 overflow-hidden" aria-hidden="true">
-          <label for="event-extra">Leave this blank</label>
-          <input type="text" id="event-extra" name="bcrp_extra" tabindex="-1" autocomplete="off" />
+          <input type="text" id="event-hp" name="hp_field_x" tabindex="-1" autocomplete="new-password" aria-hidden="true" />
         </div>
 
         <!-- Contact Info Section -->

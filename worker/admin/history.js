@@ -62,6 +62,7 @@ const LABELS = {
   interests: "Interests",
   comments: "Comments",
   person_id: "Person",
+  possible_spam: "Possible spam",
 };
 
 /**
@@ -70,7 +71,7 @@ const LABELS = {
  */
 function showValue(key, value) {
   if (value == null || value === "") return "—";
-  if (["trained", "struck", "auto", "active"].includes(key)) return value ? "Yes" : "No";
+  if (["trained", "struck", "auto", "active", "possible_spam"].includes(key)) return value ? "Yes" : "No";
   if (key === "kind") return kindLabel(String(value));
   if (key === "role") return roleLabel(String(value));
   if (key === "response") return responseLabel(String(value));
