@@ -89,9 +89,9 @@ export async function handleContact(request, env) {
     return json({ ok: false, error: "We could not read that form. Please try again." }, 400);
   }
 
-  if (fields.company_url) {
+  if (fields.company_url || fields.bcrp_extra) {
     console.error(JSON.stringify({ message: "contact form honeypot" }));
-    return json({ ok: true });
+    return json({ ok: false, error: "The form could not be submitted. Please try again." }, 400);
   }
 
   const errors = validateFields(fields);
@@ -281,6 +281,7 @@ async function readFields(request) {
     subject: singleLine(raw.subject || "", 150),
     message: (raw.message || "").replace(/\u0000/g, "").trim().slice(0, 5000),
     company_url: (raw.company_url || "").trim(),
+    bcrp_extra: (raw.bcrp_extra || "").trim(),
     "cf-turnstile-response": (raw["cf-turnstile-response"] || "").trim(),
   };
 }

@@ -49,8 +49,9 @@ export async function handleIntake(request, env, path) {
     await recordFormAttempt(env.DB, formName, ipHash);
 
     const form = await readBody(request);
-    if (formText(form, "company_url", 200)) {
-      return redirect(success);
+    if (honeypotFilled(form)) {
+      console.error(JSON.stringify({ message: "intake form honeypot", form: formName }));
+      return fail(request, "The form could not be submitted. Please try again.", 400);
     }
     const input = eventForm ? readEvent(form) : readVolunteer(form);
     const errors = eventForm ? validateEventRequest(input) : validateVolunteerSignup(input);
@@ -71,9 +72,11 @@ export async function handleIntake(request, env, path) {
 
     if (eventForm) {
       const row = await createEventRequest(env.DB, input, ipHash);
+      if (!row?.id) throw new Error("event request was not saved");
       await notifyCoordinators(env, env.DB, row);
     } else {
       const { signup } = await createVolunteerSignup(env.DB, input, ipHash);
+      if (!signup?.id) throw new Error("volunteer signup was not saved");
       await notifyIntake(env, env.DB, {
         kind: "volunteer_signup",
         dedupeKey: `intake-now:${signup.id}`,
@@ -93,6 +96,9 @@ export async function handleIntake(request, env, path) {
         ].filter((line) => line !== "").join("\n"),
       });
     }
+    if ((request.headers.get("accept") || "").includes("application/json")) {
+      return jsonResponse({ ok: true });
+    }
     return redirect(success);
   } catch (error) {
     const code = error && /** @type {{ code?: string }} */ (error).code;
@@ -100,6 +106,14 @@ export async function handleIntake(request, env, path) {
     console.error(JSON.stringify({ message: "intake form failed", reason: error instanceof Error ? error.name : "error" }));
     return fail(request, "Something went wrong. Please try again.", 500);
   }
+}
+
+/**
+ * Hidden fields that a browser may autofill must not count as a saved submission.
+ * @param {FormData} form
+ */
+function honeypotFilled(form) {
+  return Boolean(formText(form, "bcrp_extra", 200) || formText(form, "company_url", 200));
 }
 
 /**

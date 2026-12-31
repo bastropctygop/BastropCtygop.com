@@ -63,12 +63,8 @@ export async function handleSubscribe(request, env) {
     return json({ ok: false, error: "We could not read that form. Please try again." }, 400);
   }
 
-  if (fields.company_url) {
-    return json({
-      ok: true,
-      preview,
-      message: "Thanks! You're signed up.",
-    });
+  if (fields.company_url || fields.bcrp_extra) {
+    return json({ ok: false, error: "The form could not be submitted. Please try again." }, 400);
   }
 
   const errors = validateFields(fields);
@@ -312,6 +308,7 @@ async function readFields(request) {
   fields.zip = singleLine(raw.zip || "", 10);
   fields.outOfCounty = truthy(raw.outOfCounty || raw.out_of_county);
   fields.company_url = (raw.company_url || "").trim();
+  fields.bcrp_extra = (raw.bcrp_extra || "").trim();
   return fields;
 }
 
@@ -328,6 +325,7 @@ function emptyFields() {
     zip: "",
     outOfCounty: false,
     company_url: "",
+    bcrp_extra: "",
   };
 }
 
