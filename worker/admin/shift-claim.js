@@ -19,6 +19,7 @@ export async function shiftClaimPage(ctx) {
       title: "Office shift",
       session: null,
       publicPage: true,
+      publicLabel: "Office shift",
       status: 400,
       body: `<div class="card login-card"><h1>This shift link is not valid</h1><p>Ask the office for a new link if you still want the shift.</p></div>`,
     });
@@ -31,6 +32,7 @@ export async function shiftClaimPage(ctx) {
       title: "Office shift",
       session: null,
       publicPage: true,
+      publicLabel: "Office shift",
       status: 400,
       body: `<div class="card login-card"><h1>This shift is no longer available</h1><p>The office calendar may have changed.</p></div>`,
     });
@@ -52,6 +54,7 @@ export async function shiftClaimPage(ctx) {
     title: "Office shift",
     session: null,
     publicPage: true,
+    publicLabel: "Office shift",
     body: `<div class="card login-card">
       <h1>${esc(event.title)}</h1>
       <p>${esc(formatRange(event.starts_at, event.ends_at))}${event.location ? ` · ${esc(event.location)}` : ""}</p>
@@ -72,6 +75,7 @@ export async function shiftOptOutPage(ctx) {
       title: "Shift emails",
       session: null,
       publicPage: true,
+      publicLabel: "Office shift",
       status: 400,
       body: `<div class="card login-card"><h1>This link is not valid</h1><p>Ask the office if you still want to stop shift emails.</p></div>`,
     });
@@ -82,6 +86,7 @@ export async function shiftOptOutPage(ctx) {
       title: "Shift emails",
       session: null,
       publicPage: true,
+      publicLabel: "Office shift",
       status: 400,
       body: `<div class="card login-card"><h1>This link is not valid</h1></div>`,
     });
@@ -91,6 +96,7 @@ export async function shiftOptOutPage(ctx) {
     title: "Shift emails",
     session: null,
     publicPage: true,
+    publicLabel: "Office shift",
     body: `<div class="card login-card"><h1>Shift emails are off</h1><p>You will not get open-shift emails. The office can turn them back on from your People record.</p></div>`,
   });
 }
