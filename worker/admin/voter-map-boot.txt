@@ -1,0 +1,30 @@
+const status = document.getElementById("boot-status");
+const params = new URLSearchParams(location.search);
+fetch("/admin/voter-map/data?" + params.toString(), { credentials: "same-origin", cache: "no-store" })
+  .then(async (response) => {
+    if (response.status === 401) {
+      location.href = "/admin";
+      return;
+    }
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.error || "The voter map could not be loaded.");
+    window.VOTER_DATA = body;
+    const script = document.createElement("script");
+    script.src = "/admin/assets/voter-map-client.js";
+    script.defer = true;
+    document.body.appendChild(script);
+    if (status) status.hidden = true;
+  })
+  .catch((error) => {
+    if (status) status.textContent = error.message || "The voter map could not be loaded.";
+  });
+
+document.getElementById("precinct-pick")?.addEventListener("change", (event) => {
+  const value = event.target.value;
+  location.href = value === "all" ? "/admin/voter-map" : "/admin/voter-map?precinct=" + encodeURIComponent(value);
+});
+
+document.getElementById("print-list")?.addEventListener("click", () => {
+  const next = new URLSearchParams(location.search);
+  location.href = "/admin/voter-map/print?" + next.toString() + location.hash;
+});

@@ -1,0 +1,407 @@
+if (!window.VOTER_DATA || !window.VOTER_DATA.n) {
+  document.getElementById('mnote').textContent = 'No voters in this precinct.';
+  document.getElementById('lists').innerHTML = '<p class="empty">No voters in this precinct.</p>';
+  document.getElementById('foot').textContent = 'This precinct has no voter records in the current file.';
+} else {
+
+const D = window.VOTER_DATA, GEO = D.geo, TOWNS = D.towns;
+const COLOR = {"4R": ["#7F0000", "4R"], "3R": ["#B91C1C", "3R"], "2R": ["#E2574C", "2R"], "1R": ["#F4A6A0", "1R"], "Swing": ["#7B2CBF", "Swing"], "Split": ["#E0A100", "R and D voters at one address"], "1D": ["#A6CCEE", "1D"], "2D": ["#4F93D2", "2D"], "3D": ["#1D5FA8", "3D"], "4D": ["#08306B", "4D"], "None": ["#9AA0A6", "No primary history"], "New": ["#00897B", "New voter"], "Registered": ["#F28C28", "Newly registered"], "Both": ["#5D4037", "New and newly registered"]};
+const $ = id => document.getElementById(id), fmt = n => n.toLocaleString('en-US');
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+
+// ---------- data: one entry per voter in each column ----------
+const N = D.n, name = D.name.split('\n'), addrs = D.addrs.split('\n'), addrIx = D.addr.split(',').map(x => parseInt(x, 36));
+const hh = D.hh.split(',').map(x => x === '' ? -1 : parseInt(x, 36)), reg = D.reg.split(',').map(x => x === '' ? null : parseInt(x, 36));
+const code = s => Uint8Array.from(s, c => c.charCodeAt(0) - 48);
+const pct = code(D.pct), city = code(D.city), zip = code(D.zip), status = code(D.status), score = code(D.score), isNew = code(D.isNew),
+  v26 = code(D.v26), v24 = code(D.v24), mstat = code(D.mstat), last = code(D.last), lastY = code(D.lastY), prim = D.prim.map(code);
+const vuid = i => D.vuid.substr(i * 10, 10), PCTS = D.pcts, COMM = D.comm, SC = D.scores, SWING = SC.indexOf('Swing'), NONE = SC.indexOf('None');
+const H = D.house, HN = H.lat.length, PARTY = ['', 'D', 'R'], METHOD = ['', 'Early Voting', 'Election Day', 'Mail Ballot'];
+const rs = SC.map(s => /R$/.test(s) ? +s[0] : 0), ds = SC.map(s => /D$/.test(s) ? +s[0] : 0);
+const E0 = Date.UTC(1900, 0, 1), dayOf = (y, m, d) => Math.round((Date.UTC(y, m, d) - E0) / 864e5);
+const [ay, am, ad] = D.asOf.split('-').map(Number), asOf = dayOf(ay, am - 1, ad);
+const winStart = m => { const e = new Date(Date.UTC(ay, am - m, 0)).getUTCDate(); return dayOf(ay, am - 1 - m, Math.min(ad, e)); };
+const showDay = d => { if (d == null) return ''; const t = new Date(E0 + d * 864e5); return t.getUTCMonth() + 1 + '/' + t.getUTCDate() + '/' + t.getUTCFullYear(); };
+const addrOf = i => addrs[addrIx[i]] || (mstat[i] === 2 ? 'Address withheld on roll' : '');
+
+// ---------- contact details: only in the private version ----------
+const CT = !!D.mob, tel = s => s ? `(${s.slice(0, 3)}) ${s.slice(3, 6)}-${s.slice(6)}` : '', mob = CT ? D.mob.split(',').map(tel) : [], land = CT ? D.land.split(',').map(tel) : [], mail = CT ? D.mail : {}, rate = CT ? code(D.rate) : [];
+const CONTACT = { mobile: ['Has mobile', i => mob[i]], high: ['Has mobile rated High', i => rate[i] === 1], phone: ['Has any phone', i => mob[i] || land[i]], email: ['Has email', i => mail[i]], any: ['Has phone or email', i => mob[i] || land[i] || mail[i]], none: ['No phone or email', i => !(mob[i] || land[i] || mail[i])] };
+const reach = i => CT ? [mob[i] || land[i], mail[i] && mail[i][0]].filter(Boolean).join(', ') : '';
+
+// ---------- state ----------
+const PAGES = ['precincts', 'voters', 'swing', 'new', 'lookup'];
+const blank = () => ({ pct: [], comm: [], score: [], swing: '', isNew: '', reg: '', win: '', v26: '', ct: '' });
+const S = { page: 'voters', race: '0', f: blank(), q: '', sort: { l: [1, 1] }, pg: {}, hh: [], pc: [], row: -1 };
+let base = [], shown = [], from = winStart(24);
+const isReg = i => reg[i] != null && reg[i] >= from && reg[i] <= asOf;
+
+// ---------- filters ----------
+const MULTI = { pct: ['Precinct', PCTS, 3], comm: ['Commissioner precinct', ['1', '2', '3', '4'], 1], score: ['Primary score', SC, 2] };
+const YN = { swing: 'Swing voter', isNew: 'New voter', reg: 'Newly registered', v26: 'Voted Nov 2026' };
+const ynHtml = k => `<label class="f"><span>${YN[k]}</span><select id="f-${k}"><option value="">All</option><option>Yes</option><option>No</option></select></label>`;
+$('filters').innerHTML = `<label class="f" id="racebox"><span>Color map by</span><select id="race"><optgroup label="Results, Nov 3, 2026">${D.races.map((r, i) => `<option value="${i}">${r.l}</option>`).join('')}</optgroup><optgroup label="Primary history"><option value="">Primary lean, 2020 to 2026</option></optgroup></select></label>` + Object.entries(MULTI).map(([k, [l, o, c]]) => `<div class="f"><span>${l}</span><details id="d-${k}"><summary aria-label="${l}"><b></b></summary><div class="pop"><div class="cols-${c}">${o.map((v, i) => `<label><input type="checkbox" id="f-${k}-${i}" data-k="${k}" value="${v}">${k === 'score' ? dot(v) : ''}${v === 'None' ? 'No primary history' : v}</label>`).join('')}</div></div></details></div>`).join('')
+  + ynHtml('swing') + ynHtml('isNew') + ynHtml('reg')
+  + `<label class="f"><span>Registered</span><select id="f-win"><option value="">Any time</option>${[3, 6, 12, 18, 24, 30, 36, 48, 60].map(m => `<option value="${m}">Past ${m} months</option>`).join('')}</select></label>`
+  + ynHtml('v26') + (CT ? `<label class="f"><span>Contact info</span><select id="f-ct"><option value="">All</option>${Object.entries(CONTACT).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></label>` : '') + '<button class="btn" id="clear">Clear filters</button>';
+function dot(s) { return `<i class="dot dot-${s}"></i>`; }
+function paintFilters() {
+  for (const k in MULTI) {
+    const v = S.f[k], s = document.querySelector(`#d-${k} summary`);
+    s.classList.toggle('on', v.length > 0);
+    s.firstChild.textContent = !v.length ? 'All' : v.length < 4 ? v.join(', ') : v.length + ' selected';
+    document.querySelectorAll(`[data-k=${k}]`).forEach(e => e.checked = v.includes(e.value));
+  }
+  for (const k in YN) { $('f-' + k).value = S.f[k]; $('f-' + k).classList.toggle('on', !!S.f[k]); }
+  $('race').value = S.race;
+  if (CT) { $('f-ct').value = S.f.ct; $('f-ct').classList.toggle('on', !!S.f.ct); }
+  $('f-win').value = S.f.win; $('f-win').classList.toggle('on', !!S.f.win);
+  $('clear').disabled = JSON.stringify(S.f) === JSON.stringify(blank()) && !S.q && !S.hh.length && !S.pc.length;
+}
+$('filters').addEventListener('change', e => {
+  const t = e.target, k = t.dataset.k;
+  if (t === $('race')) { if (!S.race !== !t.value) delete S.sort.p; S.race = t.value; update(); return; }
+  if (k) S.f[k] = [...document.querySelectorAll(`[data-k=${k}]:checked`)].map(x => x.value);
+  else S.f[t.id.slice(2)] = t.id === 'f-win' && t.value ? +t.value : t.value;
+  S.hh = []; S.pc = []; S.row = -1; S.pg = {}; update();
+});
+$('clear').addEventListener('click', () => { S.f = blank(); S.q = $('q').value = ''; S.hh = []; S.pc = []; S.row = -1; S.pg = {}; update(); });
+document.addEventListener('pointerdown', e => document.querySelectorAll('details[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('details[open]').forEach(d => { d.open = false; d.firstChild.focus(); }); });
+let qt; $('q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(() => { S.q = $('q').value; S.hh = []; S.row = -1; S.pg = {}; update(); }, 150); });
+
+// ---------- filtering ----------
+let look; // search text, built the first time it is needed
+function lookup() {
+  return look || (look = name.map((n, i) => {
+    const c = n.indexOf(','), l = n.slice(0, c), f = n.slice(c + 1).trim();
+    return `${n}|${f} ${l}|${f.split(' ')[0]} ${l}|${addrs[addrIx[i]]}|${vuid(i)}`.toUpperCase();
+  }));
+}
+function filtered() {
+  const f = S.f, p = f.pct.length && PCTS.map(x => f.pct.includes(x)), c = f.comm.length && PCTS.map((x, i) => f.comm.includes(COMM[i])), s = f.score.length && SC.map(x => f.score.includes(x));
+  const yn = (v, t) => !v || (v === 'Yes') === t, out = [];
+  const rg = f.reg || (f.win ? 'Yes' : ''); // picking a period filters by itself
+  from = winStart(f.win || 24);
+  const ct = CT && f.ct && CONTACT[f.ct][1];
+  for (let i = 0; i < N; i++) {
+    if (ct && !ct(i)) continue;
+    if (p && !p[pct[i]] || c && !c[pct[i]] || s && !s[score[i]]) continue;
+    if (!yn(f.swing, score[i] === SWING) || !yn(f.isNew, !!isNew[i]) || !yn(rg, isReg(i)) || !yn(f.v26, !!v26[i])) continue;
+    if (S.page === 'swing' && score[i] !== SWING || S.page === 'new' && !isNew[i] && !isReg(i)) continue;
+    out.push(i);
+  }
+  const q = S.q.trim().toUpperCase().replace(/\s+/g, ' ');
+  if (S.page !== 'lookup' || !q) return out;
+  const L = lookup(), exact = out.filter(i => L[i].includes(q));
+  if (exact.length) return exact;
+  const w = q.split(/[ ,]+/).filter(Boolean); // no exact phrase: every word must appear
+  return out.filter(i => w.every(x => L[i].includes(x)));
+}
+const count = (a, t) => { let n = 0; for (const i of a) if (t(i)) n++; return n; };
+const onMap = i => hh[i] >= 0;
+
+// ---------- lists ----------
+const col = (l, v, s, num) => ({ l, v, s: s || v, num }), text = (l, v) => col(l, i => esc(v(i)), v);
+const cName = text('Name', i => name[i]), cAddr = text('Address', addrOf), cCity = text('City', i => D.cities[city[i]]), cPct = text('Precinct', i => PCTS[pct[i]]);
+const cScore = col('Score', i => dot(SC[score[i]]) + SC[score[i]], i => score[i]), c26 = text('Nov 2026', i => v26[i] ? 'Voted' : 'No');
+const cReg = col('Registered', i => showDay(reg[i]), i => reg[i] ?? -1), cPrim = ['2020', '2022', '2024', '2026'].map((y, k) => text(y, i => PARTY[prim[k][i]]));
+const kind = i => isNew[i] ? isReg(i) ? 'New and newly registered' : 'New voter' : 'Newly registered';
+const swingCols = [cName, text('Last year', i => D.years[lastY[i]]), ...cPrim, cAddr, cCity, cPct, c26];
+const LISTS = {
+  voters: [['v', 'Voters', [cName, cScore, cReg, cAddr, cPct]]],
+  swing: [['sd', 'Last primary was Democratic', swingCols, i => last[i] === 1], ['sr', 'Last primary was Republican', swingCols, i => last[i] === 2]],
+  new: [['n', 'New and newly registered voters', [cName, text('Status', kind), cReg, cScore, cAddr, cCity, cPct, c26]]],
+  lookup: [['l', 'Matching voters', [text('VUID', vuid), cName, cAddr, cCity, text('Zip', i => D.zips[zip[i]]), cPct, text('Comm.', i => COMM[pct[i]]), cScore, text('Swing', i => score[i] === SWING ? 'Last ' + PARTY[last[i]] : ''), ...cPrim, cReg, text('New', i => isNew[i] ? 'Yes' : 'No'), c26, text('Method', i => METHOD[v26[i]]), text('Nov 2024', i => v24[i] ? 'Voted' : 'No'), text('Roll status', i => status[i] ? 'Suspense' : 'Active')]]]
+};
+if (CT) for (const [, , c] of new Set(Object.values(LISTS).flat())) if (!c.ct) { // Swing lists share one set of columns
+  c.ct = 1; c.splice(c.indexOf(cName) + 1, 0, text('Mobile', i => mob[i]), text('Rating', i => D.ratings[rate[i]]), text('Landline', i => land[i]), text('Email', i => mail[i] ? mail[i][0] : ''), text('Email matched by', i => mail[i] ? mail[i][1] : ''));
+}
+const leanTxt = v => v == null ? '' : Math.round(Math.abs(v) * 100) === 0 ? 'Even' : (v > 0 ? 'R +' : 'D +') + Math.round(Math.abs(v) * 100);
+const pc = v => (v * 100).toFixed(1) + '%', nn = (l, k) => col(l, r => fmt(r[k]), r => r[k], 1);
+const race = () => S.race === '' ? null : D.races[+S.race], mgTxt = v => v == null ? '' : Math.abs(v) < .0005 ? 'Even' : (v > 0 ? 'R +' : 'D +') + (Math.abs(v) * 100).toFixed(1);
+const primCols = [col('Precinct', r => r.id), col('Comm.', r => r.comm), nn('Voters', 'n'), nn('R-only', 'r'), nn('D-only', 'd'), nn('Swing', 's'), nn('No history', 'o'), col('Lean', r => leanTxt(r.lean), r => r.lean ?? -9, 1), col('Nov 2026', r => pc(r.v / r.n), r => r.v / r.n, 1)];
+function pctCols() {
+  const R = race(); if (!R) return primCols; const [p, c, n, r, d, s, o, l, v] = primCols;
+  return [p, c, n, nn(R.r + (/^Rep/.test(R.r) ? '' : ' (R)'), 'vr'), nn(R.d + (/^Dem/.test(R.d) ? '' : ' (D)'), 'vd'), col('Margin', x => mgTxt(x.mg), x => x.mg ?? -9, 1), v, r, d, s, o, { ...l, l: 'Primary lean' }];
+}
+function byPct(a) {
+  const m = {}, tot = { id: 'Total', comm: '', n: 0, r: 0, d: 0, s: 0, o: 0, v: 0 };
+  for (const i of a) for (const x of [tot, m[pct[i]] || (m[pct[i]] = { ...tot, id: PCTS[pct[i]], comm: COMM[pct[i]], n: 0, r: 0, d: 0, s: 0, o: 0, v: 0 })]) {
+    x.n++; if (rs[score[i]]) x.r++; else if (ds[score[i]]) x.d++; else if (score[i] === SWING) x.s++; else x.o++; if (v26[i]) x.v++;
+  }
+  const rows = Object.values(m); for (const x of [tot, ...rows]) { const k = x.r + x.d + x.s; x.lean = k ? (x.r - x.d) / k : null; }
+  const R = race(); if (R) { // election votes belong to the whole precinct, so voter filters do not change them
+    tot.vr = tot.vd = tot.vt = 0; for (const x of rows) { [x.vr, x.vd, x.vt] = R.v[x.id]; tot.vr += x.vr; tot.vd += x.vd; tot.vt += x.vt; }
+    for (const x of [tot, ...rows]) x.mg = x.vt ? (x.vr - x.vd) / x.vt : null;
+  }
+  return { rows, tot };
+}
+const PER = 100, views = {};
+function list(key, title, cols, rows, tot) {
+  const [sk, dir] = S.sort[key] || [0, 1], g = cols[sk].s;
+  const keyed = rows.map(r => [g(r), r]); keyed.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0) * dir); rows = keyed.map(x => x[1]);
+  const pages = Math.max(1, Math.ceil(rows.length / PER)), pg = Math.min(S.pg[key] || 0, pages - 1), part = rows.slice(pg * PER, pg * PER + PER);
+  views[key] = { rows, cols, tot };
+  const id = r => tot ? r.id : r, sel = r => tot ? S.pc.includes(r.id) : r === S.row, cell = r => c => `<td${c.num ? ' class="num"' : ''}>${c.v(r)}</td>`;
+  return `<section data-key="${key}"><div><h2>${title}${tot ? '' : ': ' + fmt(rows.length)}</h2><button class="btn" data-copy id="copy-${key}">Copy list</button></div>
+<div class="scroll" tabindex="0" aria-label="${title}">${rows.length ? `<table><thead><tr>${cols.map((c, j) => `<th${c.num ? ' class="num"' : ''}${j === sk ? ` aria-sort="${dir > 0 ? 'ascending' : 'descending'}"` : ''}><button data-sort="${j}">${c.l}${j === sk ? dir > 0 ? ' ▲' : ' ▼' : ''}</button></th>`).join('')}</tr></thead>
+<tbody>${part.map(r => `<tr tabindex="0" data-r="${id(r)}"${sel(r) ? ' class="sel"' : ''}>${cols.map(cell(r)).join('')}</tr>`).join('')}</tbody>${tot ? `<tfoot><tr>${cols.map(cell(tot)).join('')}</tr></tfoot>` : ''}</table>` : '<p class="empty">No voters match these filters.</p>'}</div>
+${pages > 1 ? `<div class="pager"><span>${fmt(pg * PER + 1)} to ${fmt(pg * PER + part.length)} of ${fmt(rows.length)}</span><button class="btn" data-pg="${pg - 1}"${pg ? '' : ' disabled'}>Previous</button><button class="btn" data-pg="${pg + 1}"${pg < pages - 1 ? '' : ' disabled'}>Next</button></div>` : ''}</section>`;
+}
+function paintLists() {
+  if (S.page === 'precincts') { const t = byPct(base), s = S.pc.length ? byPct(shown) : t; $('lists').innerHTML = list('p', 'Precincts', pctCols(), t.rows, s.tot); }
+  else $('lists').innerHTML = LISTS[S.page].map(([k, t, c, w]) => list(k, t, c, w ? shown.filter(w) : shown)).join('');
+}
+const pickRow = tr => {
+  const key = tr.closest('section').dataset.key;
+  if (key === 'p') { togglePct(tr.dataset.r); return; }
+  S.row = S.row === +tr.dataset.r ? -1 : +tr.dataset.r;
+  document.querySelectorAll('tbody tr.sel').forEach(x => x.classList.remove('sel'));
+  if (S.row >= 0) { tr.classList.add('sel'); if (onMap(S.row)) M.goto(hh[S.row]); }
+  M.draw(); save();
+};
+$('lists').addEventListener('click', e => {
+  const b = e.target.closest('button'), sec = e.target.closest('section'); if (!sec) return; const key = sec.dataset.key;
+  if (!b) { const tr = e.target.closest('tbody tr'); if (tr) pickRow(tr); return; }
+  if (b.dataset.sort) { const j = +b.dataset.sort, o = S.sort[key] || [0, 1]; S.sort[key] = [j, o[0] === j ? -o[1] : views[key].cols[j].num ? -1 : 1]; S.pg[key] = 0; paintLists(); document.querySelector(`[data-key=${key}] [data-sort="${j}"]`).focus(); save(); }
+  else if (b.dataset.pg) { S.pg[key] = +b.dataset.pg; paintLists(); save(); }
+  else {
+    const v = views[key], plain = h => { const t = document.createElement('i'); t.innerHTML = h; return t.textContent; };
+    const all = v.tot ? [...v.rows, v.tot] : v.rows, out = [v.cols.map(c => c.l).join('\t')];
+    for (const r of all) out.push(v.cols.map(c => { const h = String(c.v(r)); return /[<&]/.test(h) ? plain(h) : h; }).join('\t'));
+    navigator.clipboard.writeText(out.join('\n')).then(() => b.textContent = 'Copied ' + fmt(v.rows.length), () => b.textContent = 'Copy blocked');
+    setTimeout(() => b.textContent = 'Copy list', 2500);
+  }
+});
+$('lists').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('tbody tr')) pickRow(e.target); });
+function togglePct(k, add) { S.pc = S.pc.length === 1 && S.pc[0] === k ? [] : add ? S.pc.includes(k) ? S.pc.filter(x => x !== k) : [...S.pc, k] : [k]; update(); }
+
+// ---------- cards ----------
+function paintCards() {
+  const a = shown, has = f => count(a, f), sw = i => score[i] === SWING;
+  const C = {
+    precincts: () => [['Voters', a.length], ['R-only', has(i => rs[score[i]])], ['D-only', has(i => ds[score[i]])], ['Swing', has(sw)], ['No primary history', has(i => score[i] === NONE)]],
+    voters: () => [['Voters', a.length], ['On the map', has(onMap)], ['Not on the map', has(i => !onMap(i))], ['Voted Nov 2026', has(i => v26[i])], ['Voted Nov 2024', has(i => v24[i])]],
+    swing: () => [['Swing voters', a.length], ['Last primary Democratic', has(i => last[i] === 1)], ['Last primary Republican', has(i => last[i] === 2)], ['Voted Nov 2026', has(i => v26[i])], ['Not on the map', has(i => !onMap(i))]],
+    new: () => [['New or newly registered', a.length], ['New voters', has(i => isNew[i])], ['Newly registered', has(isReg)]],
+    lookup: () => [['Voters found', a.length]]
+  }[S.page]();
+  const p = S.hh.length ? H.addr[S.hh[0]] + (S.hh.length > 1 ? ` and ${S.hh.length - 1} more` : '') : S.pc.length ? 'Precinct ' + S.pc.join(', ') : '';
+  $('cards').innerHTML = C.map(([l, v]) => `<div><strong>${fmt(v)}</strong>${l}</div>`).join('') + (p ? `<button class="btn" id="pick">Showing only ${esc(p)} &times;</button>` : '');
+}
+$('cards').addEventListener('click', e => { if (e.target.id === 'pick') { S.hh = []; S.pc = []; update(); } });
+
+// ---------- map ----------
+const M = {
+  KX: Math.cos(30.1 * Math.PI / 180), pts: [], pre: {}, view: null, w: 100, h: 100, cv: $('cv'), saved: {},
+  RING: { R: '#C1121F', D: '#1D5FA8', B: '#111111' }, ORDER: ['None', 'Registered', 'New', 'Both', '1D', '1R', '2D', '2R', '3D', '3R', '4D', '4R', 'Split', 'Swing'],
+  sx(lon) { return (lon * this.KX - this.view.cx) * this.view.k + this.w / 2; }, sy(lat) { return this.h / 2 - (lat - this.view.cy) * this.view.k; },
+  lean(v) {
+    const s = [[-.6, [8, 48, 107]], [-.3, [79, 147, 210]], [-.05, [214, 230, 244]], [.05, [250, 224, 221]], [.3, [226, 87, 76]], [.6, [127, 0, 0]]];
+    if (v == null) return '#E3E5E8'; v = Math.max(-.6, Math.min(.6, v));
+    let i = 1; while (v > s[i][0]) i++; const a = s[i - 1], b = s[i], t = (v - a[0]) / (b[0] - a[0]);
+    return `rgb(${a[1].map((c, k) => Math.round(c + (b[1][k] - c) * t))})`;
+  },
+  margin(v) { // light at a tie, dark at a 50-point win; the side always shows
+    const s = v < 0 ? [[0, [207, 226, 243]], [.15, [111, 168, 220]], [.3, [38, 104, 173]], [.5, [8, 48, 107]]] : [[0, [250, 214, 210]], [.15, [236, 122, 111]], [.3, [196, 40, 40]], [.5, [127, 0, 0]]];
+    if (v == null) return '#E3E5E8'; v = Math.min(.5, Math.abs(v)); let i = 1; while (v > s[i][0]) i++;
+    const a = s[i - 1], b = s[i], t = (v - a[0]) / (b[0] - a[0]); return `rgb(${a[1].map((c, k) => Math.round(c + (b[1][k] - c) * t))})`;
+  },
+  load() { // colour each household from the filtered voters who live there
+    this.pm = S.page === 'precincts'; this.pts = []; this.pre = {};
+    if (this.pm) { for (const r of byPct(base).rows) this.pre[r.id] = r; return; }
+    const g = new Map(); for (const i of base) if (hh[i] >= 0) { const a = g.get(hh[i]); a ? a.push(i) : g.set(hh[i], [i]); }
+    for (const [id, v] of g) {
+      let r = 0, d = 0, l = 0, nw = 0, rg = 0; // l: 1 last D, 2 last R, 3 both
+      for (const i of v) { const s = score[i]; r = Math.max(r, rs[s]); d = Math.max(d, ds[s]); if (s === SWING) l |= last[i]; if (isNew[i]) nw = 1; if (isReg(i)) rg = 1; }
+      let c, ring = null;
+      if (S.page === 'new') c = nw && rg ? 'Both' : nw ? 'New' : 'Registered';
+      else if (r && d) c = 'Split'; else if (r) c = r + 'R'; else if (d) c = d + 'D'; else if (l) { c = 'Swing'; ring = ' DRB'[l]; } else c = 'None';
+      this.pts.push({ id, x: H.lon[id], y: H.lat[id], c, ring, v });
+    }
+    this.pts.sort((a, b) => this.ORDER.indexOf(a.c) - this.ORDER.indexOf(b.c));
+    this.nv = this.pts.reduce((n, p) => n + p.v.length, 0);
+  },
+  bounds(keys) { const b = [999, 999, -999, -999]; for (const k of keys) for (const r of GEO[k].r) for (const [x, y] of r) { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); } return b; },
+  fit(b, pad) { const dx = Math.max((b[2] - b[0]) * this.KX, .004), dy = Math.max(b[3] - b[1], .004); this.view = { cx: (b[0] + b[2]) / 2 * this.KX, cy: (b[1] + b[3]) / 2, k: Math.max(200, Math.min((this.w - pad) / dx, (this.h - pad) / dy)) }; },
+  home() { this.moved = false; this.fit(this.bounds(Object.keys(GEO)), 24); this.draw(); },
+  fitData() {
+    const b = [999, 999, -999, -999]; for (const p of this.pts) { b[0] = Math.min(b[0], p.x); b[1] = Math.min(b[1], p.y); b[2] = Math.max(b[2], p.x); b[3] = Math.max(b[3], p.y); }
+    const k = Object.keys(this.pre); if (!this.pts.length && !k.length) return; this.moved = true; this.fit(this.pm ? this.bounds(k) : b, 60); this.draw();
+  },
+  goto(id) { this.moved = true; const v = this.view; v.k = Math.max(v.k, 25000); v.cx = H.lon[id] * this.KX; v.cy = H.lat[id]; },
+  zoom(f, x = this.w / 2, y = this.h / 2) {
+    const v = this.view, gx = (x - this.w / 2) / v.k + v.cx, gy = (this.h / 2 - y) / v.k + v.cy;
+    v.k = Math.max(200, Math.min(4e6, v.k * f)); v.cx = gx - (x - this.w / 2) / v.k; v.cy = gy - (this.h / 2 - y) / v.k; this.moved = true; this.draw();
+  },
+  draw() { if (!this.raf) this.raf = requestAnimationFrame(() => { this.raf = 0; this.paint(); }); },
+  radius() { return Math.max(this.pts.length < 3000 ? 3.6 : 1.6, Math.min(8, 1.6 + Math.log2(Math.max(1, this.view.k / 1200)) * .95)); },
+  sprite(c, ring, rad, d) { // each kind of point is drawn once, then stamped
+    const s = document.createElement('canvas'), R = rad + 3; s.width = s.height = Math.ceil(R * 2 * d); const x = s.getContext('2d'); x.scale(d, d);
+    x.beginPath(); x.arc(R, R, ring ? rad + 1.2 : rad, 0, 7); x.fillStyle = COLOR[c][0]; x.fill();
+    if (ring) { x.lineWidth = Math.max(.9, rad * .35); x.strokeStyle = this.RING[ring]; x.stroke(); } else if (rad > 2.2) { x.lineWidth = .6; x.strokeStyle = 'rgba(255,255,255,.85)'; x.stroke(); }
+    return { s, R, w: s.width / d };
+  },
+  LINE: [1500, 3000, 12000, 30000], NAME: [4000, 8000, 60000, 90000], WIDE: [20, 12, 8, 5], // zoom where each kind of road and its name start to show, and its width in meters
+  roads(x) { // lines only; names come later so they sit above the points
+    const { k, cx, cy } = this.view, { w, h, pm } = this, X = w / 2 / k + 20 / k, Y = h / 2 / k + 20 / k, paths = []; this.seen = [];
+    for (const r of ROADS) {
+      if (k < this.LINE[r.t]) break; if (r.b[0] > cx + X || r.b[2] < cx - X || r.b[1] > cy + Y || r.b[3] < cy - Y) continue;
+      const q = paths[r.t] || (paths[r.t] = new Path2D()), p = r.p; this.seen.push(r);
+      for (let i = 0; i < p.length; i += 2) { const a = (p[i] - cx) * k + w / 2, b = h / 2 - (p[i + 1] - cy) * k; i ? q.lineTo(a, b) : q.moveTo(a, b); }
+    }
+    x.lineJoin = x.lineCap = 'round'; const wide = t => Math.max([1.8, 1.4, .9, .7][t], Math.min(18, this.WIDE[t] * k / 111000));
+    for (let t = 3; t >= 0; t--) if (paths[t]) { x.lineWidth = wide(t) + (wide(t) > 4 ? 2 : 0); x.strokeStyle = pm ? 'rgba(35,40,50,.5)' : t < 2 ? '#9AA3B0' : '#C3CAD3'; x.stroke(paths[t]); }
+    for (let t = 3; t >= 0; t--) if (paths[t] && wide(t) > 4) { x.lineWidth = wide(t); x.strokeStyle = '#fff'; x.stroke(paths[t]); }
+    x.lineCap = 'butt';
+  },
+  roadNames(x, boxes, txt) { // names follow the road and repeat along it
+    const { k, cx, cy } = this.view, { w, h } = this, used = {}, font = t => (t < 2 ? '600 12px' : '11px'); this.named = [];
+    for (const r of this.seen) {
+      if (!r.s || k < this.NAME[r.t]) continue;
+      if (!r.tw) { x.font = font(r.t) + ' "Segoe UI",system-ui,sans-serif'; r.tw = x.measureText(r.s).width; }
+      const p = r.p, n = p.length / 2, hw = r.tw / 2 + 4, L = [0]; for (let i = 1; i < n; i++) L.push(L[i - 1] + Math.hypot(p[2 * i] - p[2 * i - 2], p[2 * i + 1] - p[2 * i - 1]) * k);
+      const len = L[n - 1]; if (len < hw * 2) continue;
+      const at = s => { let a = 1, b = n - 1; while (a < b) { const m = (a + b) >> 1; L[m] < s ? a = m + 1 : b = m; } const f = (s - L[a - 1]) / (L[a] - L[a - 1] || 1), i = 2 * a; return [(p[i - 2] + (p[i] - p[i - 2]) * f - cx) * k + w / 2, h / 2 - (p[i - 1] + (p[i + 1] - p[i - 1]) * f - cy) * k]; };
+      const gap = 420, m = Math.floor((len / 2 - hw) / gap);
+      for (let j = -m; j <= m; j++) for (const o of [0, 70, -70, 140, -140]) {
+        const s = len / 2 + j * gap + o; if (s < hw || s > len - hw) continue;
+        const c = at(s); if (c[0] < 10 || c[1] < 10 || c[0] > w - 10 || c[1] > h - 10) continue;
+        const a = at(s - hw), b = at(s + hw), dx = b[0] - a[0], dy = b[1] - a[1], q = Math.hypot(dx, dy); if (q < hw * 1.9) continue; // too curved here
+        if ((used[r.s] || []).some(u => Math.hypot(u[0] - c[0], u[1] - c[1]) < 260)) break;
+        const X = (a[0] + b[0] + 2 * c[0]) / 4, Y = (a[1] + b[1] + 2 * c[1]) / 4, N = Math.ceil(hw / 7), B = []; for (let i = -N; i <= N; i++) B.push([X + dx / q * hw * i / N, Y + dy / q * hw * i / N, 6, 7]);
+        if (B.some(u => boxes.some(v => Math.abs(v[0] - u[0]) < v[2] + u[2] && Math.abs(v[1] - u[1]) < v[3] + u[3]))) continue;
+        boxes.push(...B); (used[r.s] ||= []).push(c); this.named.push(r.s); let g = Math.atan2(dy, dx); if (g > Math.PI / 2) g -= Math.PI; else if (g <= -Math.PI / 2) g += Math.PI;
+        x.save(); x.translate(X, Y); x.rotate(g); txt(r.s, 0, 0, font(r.t), r.t < 2 ? '#3A4250' : '#566070'); x.restore(); break;
+      }
+    }
+  },
+  paint() {
+    const d = devicePixelRatio || 1, { cv, w, h, pm } = this; if (!w || !h) return;
+    if (!this.view) this.fit(this.bounds(Object.keys(GEO)), 24);
+    if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); cv.style.width = w + 'px'; cv.style.height = h + 'px'; }
+    const x = cv.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, w, h);
+    const shape = k => { x.beginPath(); for (const r of GEO[k].r) { r.forEach((p, i) => i ? x.lineTo(this.sx(p[0]), this.sy(p[1])) : x.moveTo(this.sx(p[0]), this.sy(p[1]))); x.closePath(); } };
+    for (const k in GEO) { shape(k); x.fillStyle = pm ? this.pre[k] ? race() ? this.margin(this.pre[k].mg) : this.lean(this.pre[k].lean) : '#F1F2F4' : '#F6F7F9'; x.fill('evenodd'); x.lineWidth = 1; x.strokeStyle = pm ? '#fff' : '#B9C0CA'; x.stroke(); }
+    this.roads(x);
+    if (pm) for (const k of S.pc) { shape(k); x.lineWidth = 3; x.strokeStyle = '#111'; x.stroke(); }
+    else {
+      const rad = this.radius(), sp = {}, only = S.hh.length ? new Set(S.hh) : null, mark = [];
+      for (const p of this.pts) {
+        const a = this.sx(p.x), b = this.sy(p.y); if (a < -11 || b < -11 || a > w + 11 || b > h + 11) continue;
+        const q = sp[p.c + p.ring] || (sp[p.c + p.ring] = this.sprite(p.c, p.ring, rad, d));
+        x.globalAlpha = only && !only.has(p.id) ? .25 : 1; x.drawImage(q.s, a - q.R, b - q.R, q.w, q.w);
+        if (only && only.has(p.id) || S.row >= 0 && hh[S.row] === p.id) mark.push([a, b]);
+      }
+      x.globalAlpha = 1; x.lineWidth = 2.5; x.strokeStyle = '#111'; for (const [a, b] of mark) { x.beginPath(); x.arc(a, b, rad + 4, 0, 7); x.stroke(); }
+    }
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+    const txt = (s, a, b, font, c) => { x.font = font + ' "Segoe UI",system-ui,sans-serif'; x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.92)'; x.strokeText(s, a, b); x.fillStyle = c; x.fillText(s, a, b); };
+    const boxes = [], free = (a, b, hw, hh) => !boxes.some(q => Math.abs(q[0] - a) < q[2] + hw && Math.abs(q[1] - b) < q[3] + hh) && boxes.push([a, b, hw, hh]);
+    if (!pm) for (const t of TOWNS) free(this.sx(t[1]), this.sy(t[2]) - 12, t[0].length * 4, 8);
+    for (const k in GEO) {
+      const a = this.sx(GEO[k].c[0]), b = this.sy(GEO[k].c[1]), it = this.pre[k]; if (!free(a, b, 17, pm ? 14 : 7)) continue;
+      if (pm) { txt(k, a, b - 7, '600 12px', '#111'); if (it) txt(race() ? leanTxt(it.mg) : fmt(it.n), a, b + 7, '11px', '#111'); } else txt(k, a, b, '11px', '#5B6470');
+    }
+    this.roadNames(x, boxes, txt);
+    if (!pm && this.view.k > 180000) { // close in: write the address, then the voters shown there
+      const names = this.view.k > 450000, rad = this.radius();
+      const near = this.pts.map(p => [this.sx(p.x), this.sy(p.y), p]).filter(([a, b]) => a > -80 && b > -20 && a < w + 80 && b < h + 20).sort((a, b) => Math.hypot(a[0] - w / 2, a[1] - h / 2) - Math.hypot(b[0] - w / 2, b[1] - h / 2));
+      for (const [a, b, p] of near) {
+        const L = [H.addr[p.id]]; if (names) { for (const i of p.v.slice(0, 4)) L.push(name[i] + (S.page === 'new' ? '' : ' (' + (score[i] === NONE ? 'none' : SC[score[i]]) + ')') + (CT && (mob[i] || land[i]) ? ' ' + (mob[i] || land[i]) : '')); if (p.v.length > 4) L.push('and ' + (p.v.length - 4) + ' more'); }
+        x.font = '600 12px "Segoe UI",system-ui,sans-serif'; const hw = Math.max(...L.map(t => x.measureText(t).width)) / 2 + 3, hh2 = L.length * 7.5, y0 = b + rad + 5;
+        if (free(a, y0 + hh2, hw, hh2)) L.forEach((t, j) => txt(t, a, y0 + 7 + j * 15, j ? '12px' : '600 12px', '#14161a'));
+      }
+    }
+    if (!pm) for (const t of TOWNS) txt(t[0], this.sx(t[1]), this.sy(t[2]) - 12, '600 13px', '#1F2430');
+    this.frames = (this.frames || 0) + 1;
+  },
+  words() {
+    const R = race(), tt = this.pm && R && byPct(shown).tot;
+    $('mnote').textContent = tt ? `${R.l.replace(/ \(.*/, '')}: ${R.r}${/^Rep/.test(R.r) ? '' : ' (R)'} ${fmt(tt.vr)}, ${R.d}${/^Dem/.test(R.d) ? '' : ' (D)'} ${fmt(tt.vd)}${tt.mg == null ? '' : ', ' + mgTxt(tt.mg)}` : this.pm ? 'Precincts shaded by primary lean, with voter counts' : `${fmt(this.pts.length)} address${this.pts.length === 1 ? '' : 'es'}, ${fmt(this.nv)} voter${this.nv === 1 ? '' : 's'}`;
+    const row = (c, ring, t) => { const el = document.createElement('div'); const mark = document.createElement('i'); mark.className = 'dot' + (this.pm ? ' sq' : ''); mark.style.background = c; if (ring) { mark.style.border = '3px solid ' + ring; } el.append(mark, t); return el; }; let o;
+    if (tt) o = [[.5, 'R +50 or more'], [.3, 'R +30'], [.15, 'R +15'], [.001, 'R by under 1'], [-.001, 'D by under 1'], [-.15, 'D +15'], [-.3, 'D +30'], [-.5, 'D +50 or more']].map(s => row(this.margin(s[0]), 0, s[1]));
+    else if (this.pm) o = [[.6, 'R +60 or more'], [.3, 'R +30'], [.05, 'R +5'], [-.05, 'D +5'], [-.3, 'D +30'], [-.6, 'D +60 or more']].map(s => row(this.lean(s[0]), 0, s[1]));
+    else {
+      const c = new Set(this.pts.map(p => p.c)), r = new Set(this.pts.map(p => p.ring));
+      o = Object.keys(COLOR).filter(k => c.has(k) && k !== 'Swing').map(k => row(COLOR[k][0], 0, COLOR[k][1]));
+      for (const [k, t] of [['R', 'Swing, last primary R'], ['D', 'Swing, last primary D'], ['B', 'Swing, one of each']]) if (r.has(k)) o.push(row(COLOR.Swing[0], this.RING[k], t));
+    }
+    $('legend').replaceChildren(...o); $('legend').style.display = o.length ? '' : 'none';
+  },
+  hit(mx, my) {
+    if (!this.view) return null;
+    if (this.pm) {
+      const X = ((mx - this.w / 2) / this.view.k + this.view.cx) / this.KX, Y = (this.h / 2 - my) / this.view.k + this.view.cy;
+      for (const k in this.pre) { let c = false; for (const r of GEO[k].r) for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > Y) !== (r[j][1] > Y) && X < (r[j][0] - r[i][0]) * (Y - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; if (c) return [this.pre[k]]; }
+      return null;
+    }
+    let best = (this.radius() + 4) ** 2, bp = null;
+    for (let i = this.pts.length - 1; i >= 0; i--) { const p = this.pts[i], q = (this.sx(p.x) - mx) ** 2 + (this.sy(p.y) - my) ** 2; if (q < best - .01) { best = q; bp = p; } }
+    return bp && [bp, ...this.pts.filter(p => p !== bp && p.x === bp.x && p.y === bp.y)];
+  },
+  hover(mx, my) {
+    const h = this.hit(mx, my), T = $('tip'); this.cv.style.cursor = h ? 'pointer' : 'grab'; if (!h) { T.style.display = 'none'; return; }
+    if (this.pm) { const r = h[0]; const R = race(); T.textContent = `Precinct ${r.id}\n${R ? `${R.l}: ${mgTxt(r.mg)}\n${R.r} ${fmt(r.vr)}, ${R.d} ${fmt(r.vd)}${r.vt > r.vr + r.vd ? ', other ' + fmt(r.vt - r.vr - r.vd) : ''}\n` : ''}${fmt(r.n)} voters${r.lean == null ? '' : ', ' + (R ? 'primary lean ' : '') + leanTxt(r.lean)}\nR-only ${fmt(r.r)}, D-only ${fmt(r.d)}, swing ${fmt(r.s)}\nNo primary history ${fmt(r.o)}\nVoted Nov 2026: ${pc(r.v / r.n)}`; }
+    else T.textContent = h.slice(0, 3).map(p => [H.addr[p.id] + ', ' + D.cities[H.city[p.id]], ...p.v.slice(0, 5).map(i => name[i] + ' (' + (S.page === 'new' ? kind(i) : score[i] === SWING ? 'Swing, last ' + PARTY[last[i]] : score[i] === NONE ? 'no primaries' : SC[score[i]]) + ')' + (reach(i) ? '\n   ' + reach(i) : '')), ...(p.v.length > 5 ? [`and ${p.v.length - 5} more`] : [])].join('\n')).join('\n') + (h.length > 3 ? `\nand ${h.length - 3} more units at this spot` : '');
+    T.style.display = 'block'; T.style.left = Math.max(4, Math.min(mx + 14, this.w - T.offsetWidth - 6)) + 'px'; T.style.top = Math.max(4, Math.min(my + 14, this.h - T.offsetHeight - 6)) + 'px';
+  },
+  click(mx, my, add) {
+    const h = this.hit(mx, my); S.row = -1; S.pg = {};
+    if (this.pm) { if (h) togglePct(h[0].id, add); else if (S.pc.length) { S.pc = []; update(); } return; }
+    const ids = h ? h.map(p => p.id) : [], same = ids.length && ids.every(i => S.hh.includes(i));
+    S.hh = !h ? [] : same ? add ? S.hh.filter(i => !ids.includes(i)) : [] : add ? [...S.hh, ...ids] : ids; update();
+  }
+};
+const ROADS = D.roads.lines.map(([t, n, v]) => { // each line: kind, name, points, bounding box; kinds are highway, FM road, street, private road
+  const p = new Float64Array(v.length), b = [999, 999, -999, -999]; let x = 0, y = 0;
+  for (let i = 0; i < v.length; i += 2) { x += v[i]; y += v[i + 1]; const X = p[i] = x / 1e6 * M.KX, Y = p[i + 1] = y / 1e6; b[0] = Math.min(b[0], X); b[1] = Math.min(b[1], Y); b[2] = Math.max(b[2], X); b[3] = Math.max(b[3], Y); }
+  const s = D.roads.names[n].replace(/^[NSEW]{1,2} (?=(SH|US) \d)/, '');
+  return { t, p, b, s: / (ramp|rp|turnaround|underpass)$/i.test(s) ? '' : s };
+}).sort((a, b) => a.t - b.t);
+{
+  const cv = M.cv, P = new Map(); let far = false, pinch = 0;
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); if (!P.size) far = false; P.set(e.pointerId, [e.offsetX, e.offsetY, e.offsetX, e.offsetY]); pinch = 0; });
+  cv.addEventListener('pointermove', e => {
+    const p = P.get(e.pointerId); if (!p) { if (e.pointerType === 'mouse') M.hover(e.offsetX, e.offsetY); return; }
+    const dx = e.offsetX - p[0], dy = e.offsetY - p[1]; if (Math.abs(e.offsetX - p[2]) + Math.abs(e.offsetY - p[3]) > 5) far = true;
+    p[0] = e.offsetX; p[1] = e.offsetY; if (!far) return; $('tip').style.display = 'none';
+    if (P.size === 2) { const [a, b] = [...P.values()], q = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) M.zoom(q / pinch, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pinch = q; }
+    else { M.view.cx -= dx / M.view.k; M.view.cy += dy / M.view.k; M.moved = true; cv.style.cursor = 'grabbing'; M.draw(); }
+  });
+  cv.addEventListener('pointerup', e => { const one = P.size === 1; P.delete(e.pointerId); pinch = 0; if (one && !far) { M.click(e.offsetX, e.offsetY, e.ctrlKey || e.metaKey); if (e.pointerType !== 'mouse') M.hover(e.offsetX, e.offsetY); } });
+  cv.addEventListener('pointercancel', e => { P.delete(e.pointerId); far = true; });
+  cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') $('tip').style.display = 'none'; });
+  cv.addEventListener('wheel', e => { e.preventDefault(); M.zoom(Math.exp(-Math.max(-150, Math.min(150, e.deltaMode ? e.deltaY * 33 : e.deltaY)) * .004), e.offsetX, e.offsetY); }, { passive: false });
+  $('zin').onclick = () => M.zoom(1.6); $('zout').onclick = () => M.zoom(1 / 1.6); $('zhome').onclick = () => M.home(); $('zfit').onclick = () => M.fitData();
+}
+const size = () => { const w = $('map').clientWidth, h = $('map').clientHeight; if (w === M.w && h === M.h) return; M.w = w; M.h = h; if (!M.moved) M.view = null; M.draw(); };
+const ro = new ResizeObserver(size);
+
+// ---------- put it together ----------
+function save() {}
+function update() {
+  document.body.dataset.p = S.page; $('find').style.display = S.page === 'lookup' ? 'block' : 'none';
+  document.querySelectorAll('#tabs a').forEach(a => a.hash === '#' + S.page ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  base = filtered();
+  const hs = S.hh.length && new Set(S.hh), ps = S.pc.length && new Set(S.pc.map(p => PCTS.indexOf(p)));
+  shown = hs ? base.filter(i => hs.has(hh[i])) : ps ? base.filter(i => ps.has(pct[i])) : base;
+  $('tip').style.display = 'none';
+  M.load(); paintFilters(); paintCards(); paintLists(); M.words(); size(); M.draw(); save();
+  const off = count(base, i => !onMap(i));
+  $('foot').textContent = (S.page === 'precincts' && race() ? 'Colors show votes counted on November 3, 2026, from the county results by precinct (report of November 10). Margin is the lead as a share of all votes in the race. Voter filters change the voter counts, not the election results. ' : '') + `Newly registered means registered from ${showDay(from)} to ${showDay(asOf)}. A new voter's first recorded vote was November 2026. Road lines are from Bastrop County GIS.` + (S.page !== 'precincts' && off ? ` ${fmt(off)} of these voters ${off === 1 ? 'has' : 'have'} no map point but ${off === 1 ? 'is' : 'are'} in the counts and lists.` : '');
+}
+function route(first) {
+  const p = location.hash.slice(1), to = PAGES.includes(p) ? p : 'precincts'; if (!first && to === S.page) return;
+  M.saved[S.page] = M.moved ? M.view : null; S.page = to; S.hh = []; S.pc = []; S.row = -1; S.pg = {};
+  M.view = M.saved[to] || null; M.moved = !!M.view; update();
+}
+function start(d) {
+  if (d && d.f) { S.f = { ...blank(), ...d.f }; S.q = $('q').value = d.q || ''; S.sort = d.sort || S.sort; S.race = d.race ?? S.race; }
+  if (CT) { document.title = 'Bastrop voter map (private)'; document.querySelector('header p').textContent = 'PRIVATE: includes phone numbers and emails. Do not post or forward. Primary history shows a lean, not how anyone voted.'; }
+  route(true); addEventListener('hashchange', () => route()); ro.observe($('map'));
+}
+start();
+}
+
