@@ -6,7 +6,8 @@
  * then migrations/0005_user_roles.sql once schema_version is still below 5,
  * then migrations/0006_event_signups.sql once schema_version is still below 6,
  * then migrations/0007_availability.sql once schema_version is still below 7,
- * then migrations/0008_possible_spam.sql once schema_version is still below 8.
+ * then migrations/0008_possible_spam.sql once schema_version is still below 8,
+ * then migrations/0009_voter_map.sql once schema_version is still below 9.
  */
 import schemaSql from "../../migrations/0001_admin.sql";
 import userAccountSql from "../../migrations/0002_user_accounts.sql";
@@ -16,6 +17,7 @@ import userRolesSql from "../../migrations/0005_user_roles.sql";
 import eventSignupsSql from "../../migrations/0006_event_signups.sql";
 import availabilitySql from "../../migrations/0007_availability.sql";
 import possibleSpamSql from "../../migrations/0008_possible_spam.sql";
+import voterMapSql from "../../migrations/0009_voter_map.sql";
 
 export const SCHEMA_SQL = schemaSql;
 export const USER_ACCOUNT_SQL = userAccountSql;
@@ -25,6 +27,7 @@ export const USER_ROLES_SQL = userRolesSql;
 export const EVENT_SIGNUPS_SQL = eventSignupsSql;
 export const AVAILABILITY_SQL = availabilitySql;
 export const POSSIBLE_SPAM_SQL = possibleSpamSql;
+export const VOTER_MAP_SQL = voterMapSql;
 
 let ready = false;
 
@@ -168,6 +171,21 @@ export async function ensureSchema(db) {
     }
     await db
       .prepare("INSERT OR IGNORE INTO schema_version (version, applied_at) VALUES (8, ?)")
+      .bind(new Date().toISOString())
+      .run();
+    version = 8;
+  }
+  if (version < 9) {
+    for (const statement of splitSql(VOTER_MAP_SQL)) {
+      try {
+        await db.prepare(statement).run();
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "";
+        if (!/duplicate column|already exists/i.test(message)) throw error;
+      }
+    }
+    await db
+      .prepare("INSERT OR IGNORE INTO schema_version (version, applied_at) VALUES (9, ?)")
       .bind(new Date().toISOString())
       .run();
   }

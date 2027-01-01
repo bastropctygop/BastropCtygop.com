@@ -56,7 +56,7 @@
   "rules": [
     {
       "type": "Text",
-      "globs": ["**/*.sql"],
+      "globs": ["**/*.sql", "**/*.txt"],
       "fallthrough": true
     }
   ],

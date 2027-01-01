@@ -1301,7 +1301,7 @@ function userSnapshot(row, passwordStatus) {
 /**
  * @param {D1Database} db
  * @param {{ name: string, userId?: string | null }} actor
- * @param {{ display_name: string, username: string, email?: string, roleId?: string, roleIds?: string[], active: boolean }} fields
+ * @param {{ display_name: string, username: string, email?: string, roleId?: string, roleIds?: string[], active: boolean, person_id?: string | null }} fields
  * @param {{ hash: string, salt: string, iterations: number }} passwordRecord
  */
 export async function createIndividualUser(db, actor, fields, passwordRecord) {
@@ -1327,9 +1327,10 @@ export async function createIndividualUser(db, actor, fields, passwordRecord) {
       `INSERT INTO users (
         id, person_id, display_name, role_id, login_kind, password_hash, active, created_at, updated_at,
         username, password_salt, password_iterations, email
-      ) VALUES (?, NULL, ?, ?, 'individual', ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, 'individual', ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(
       id,
+      fields.person_id || null,
       fields.display_name,
       after.role_id,
       passwordRecord.hash,

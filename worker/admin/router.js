@@ -36,6 +36,15 @@ import { shiftClaimPage, shiftOptOutPage } from "./shift-claim.js";
 import { ensureSchema } from "./schema.js";
 import { notificationsPage, settingsPage } from "./settings.js";
 import { userOne, usersPage } from "./users.js";
+import {
+  voterMapActivity,
+  voterMapAsset,
+  voterMapCsv,
+  voterMapData,
+  voterMapPage,
+  voterMapPrint,
+  voterMapUpload,
+} from "./voter-map.js";
 import { runNotifications } from "./notify.js";
 import { chicagoParts, isDay } from "./time.js";
 
@@ -49,6 +58,8 @@ export async function handleAdminRequest(request, env) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
   try {
+    const voterAsset = request.method === "GET" ? voterMapAsset(path) : null;
+    if (voterAsset) return voterAsset;
     if ((path === "/admin/assets/password-toggle.js" || path === "/admin/assets/calendar-print.js" || path === "/admin/assets/office-schedule.js") && request.method === "GET") {
       const script = path.endsWith("calendar-print.js")
         ? CALENDAR_PRINT_SCRIPT
@@ -134,7 +145,7 @@ function staffAllowed(session, path, method) {
  * @param {string} method
  */
 function chairAllowed(path, method) {
-  if (method === "GET" && (path === "/admin/dashboard" || path === "/admin/calendar" || path === "/admin/calendar/print" || path === "/admin/people")) return true;
+  if (method === "GET" && (path === "/admin/dashboard" || path === "/admin/calendar" || path === "/admin/calendar/print" || path === "/admin/people" || path === "/admin/voter-map" || path === "/admin/voter-map/print" || path === "/admin/voter-map/csv" || path === "/admin/voter-map/data")) return true;
   if ((method === "GET" || method === "POST") && /^\/admin\/people\/[0-9a-f-]{36}$/i.test(path)) return true;
   if (/^\/admin\/events\/[0-9a-f-]{36}$/i.test(path) && (method === "GET" || method === "POST")) return true;
   return false;
@@ -314,6 +325,27 @@ async function dispatch(ctx) {
   if (path === "/admin/calendar") {
     if (request.method !== "GET") return methodNotAllowed(path);
     return calendarPage(ctx);
+  }
+  if (path === "/admin/voter-map") {
+    if (request.method !== "GET") return methodNotAllowed(path);
+    return voterMapPage(ctx);
+  }
+  if (path === "/admin/voter-map/data") {
+    if (request.method !== "GET") return methodNotAllowed(path);
+    return voterMapData(ctx);
+  }
+  if (path === "/admin/voter-map/csv") {
+    if (request.method !== "GET") return methodNotAllowed(path);
+    return voterMapCsv(ctx);
+  }
+  if (path === "/admin/voter-map/print") {
+    if (request.method !== "GET") return methodNotAllowed(path);
+    return voterMapPrint(ctx);
+  }
+  if (path === "/admin/voter-map/upload") return voterMapUpload(ctx);
+  if (path === "/admin/voter-map/activity") {
+    if (request.method !== "GET") return methodNotAllowed(path);
+    return voterMapActivity(ctx);
   }
   if (path === "/admin/requests") return requestsPage(ctx);
   match = path.match(new RegExp(`^/admin/requests/${UUID}/edit$`, "i"));

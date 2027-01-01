@@ -1,7 +1,9 @@
 import {
   assignmentsForPerson,
   createAvailability,
+  createIndividualUser,
   createPerson,
+  findUserByUsername,
   getAvailability,
   getPerson,
   listAllAvailability,
@@ -23,6 +25,7 @@ import {
   rowsFromPresets,
 } from "./availability.js";
 import { getVolunteerSignupForPerson, markVolunteerContacted, restoreVolunteerSignup, strikeVolunteerSignup } from "./intake-data.js";
+import { hashPassword } from "./passwords.js";
 import {
   PERSON_ROLES,
   empty,
@@ -221,6 +224,11 @@ export async function peopleOne(ctx, id) {
       await markVolunteerContacted(ctx.db, actor, id);
       return redirectNotice(ctx.url, `/admin/people/${id}?notice=saved`);
     }
+    if (action === "chair-login") {
+      const created = await createChairLogin(ctx, person, form);
+      if (created) return redirectNotice(ctx.url, `/admin/people/${id}?notice=saved`);
+      return renderPerson(ctx, person, { chair_login: "Enter a username and a password of at least 4 characters. The username must be unused." }, 400);
+    }
     const values = readPerson(form);
     const errors = validatePerson(values);
     if (Object.keys(errors).length) return renderPerson(ctx, { ...person, ...values, trained: values.trained ? 1 : 0 }, errors, 400);
@@ -258,6 +266,38 @@ async function addAvailabilityRow(db, actor, personId, row) {
  * @param {Record<string, string>} errors
  * @param {number} status
  */
+const USERNAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+
+/**
+ * @param {{ db: D1Database, session: { name: string, userId: string } }} ctx
+ * @param {Record<string, any>} person
+ * @param {FormData} form
+ */
+async function createChairLogin(ctx, person, form) {
+  if (person.role !== "precinct_chair" || person.struck) return false;
+  const existing = await ctx.db.prepare("SELECT id FROM users WHERE person_id = ? AND active = 1").bind(person.id).first();
+  if (existing) return false;
+  const username = formText(form, "username", 64).trim();
+  const password = typeof form.get("password") === "string" ? String(form.get("password")).trim() : "";
+  if (!USERNAME_RE.test(username) || password.length < 4 || password.length > 200) return false;
+  if (await findUserByUsername(ctx.db, username)) return false;
+  const record = await hashPassword(password);
+  await createIndividualUser(
+    ctx.db,
+    { name: ctx.session.name, userId: ctx.session.userId },
+    {
+      display_name: person.name,
+      username,
+      email: person.email || "",
+      roleIds: ["precinct_chair"],
+      active: true,
+      person_id: person.id,
+    },
+    record,
+  );
+  return true;
+}
+
 async function renderPerson(ctx, person, errors, status) {
   const parts = chicagoParts();
   const window = quarterWindow(parts.day);
@@ -285,6 +325,23 @@ async function renderPerson(ctx, person, errors, status) {
     ? `<form method="post" action="/admin/people/${esc(person.id)}">${hidden("_action", "restore")}${submit("Restore", "secondary")}</form>`
     : removeControl(`/admin/people/${person.id}`);
   const editor = hasRole(ctx.session, "admin");
+  const linked = person.id
+    ? await ctx.db.prepare("SELECT username, display_name FROM users WHERE person_id = ? AND active = 1").bind(person.id).first()
+    : null;
+  const chairLogin = editor && person.role === "precinct_chair" && !person.struck
+    ? linked
+      ? `<section class="card"><h2>Chair login</h2><p>This chair signs in as <strong>${esc(linked.username || linked.display_name)}</strong>. An admin login that is also a chair keeps its admin access.</p></section>`
+      : `<section class="card"><h2>Give this chair a login</h2>
+          <p class="meta">Creates a precinct-chair login linked to this person. They can open the voter map for precinct ${esc(person.precinct || "—")}.</p>
+          ${errors.chair_login ? `<p class="error">${esc(errors.chair_login)}</p>` : ""}
+          <form method="post" action="/admin/people/${esc(person.id)}">
+            ${hidden("_action", "chair-login")}
+            ${field({ label: "Username", name: "username", required: true, maxlength: 64, autocomplete: "off" })}
+            ${field({ label: "Password", name: "password", type: "password", required: true, autocomplete: "new-password" })}
+            ${submit("Create chair login")}
+          </form>
+        </section>`
+    : "";
   const canEditAvailability = editor || hasRole(ctx.session, "event_coordinator") || (hasRole(ctx.session, "precinct_chair") && ctx.session.personId === person.id);
   const availability = person.id ? await listAvailability(ctx.db, person.id) : [];
   const liveAvailability = availability.filter((row) => !row.struck);
@@ -314,6 +371,7 @@ async function renderPerson(ctx, person, errors, status) {
     ${person.struck ? removedNote(person.struck_by, person.struck_at ? formatStamp(person.struck_at) : "") : ""}
     ${editor ? signupNote : signup ? `<p class="meta">Website sign-up: ${esc(signup.status)}. Interests: ${esc(signup.interests || "—")}. Availability: ${esc(signup.hours || "—")}.</p>` : ""}
     ${editor ? `<div class="card">${personForm(person, errors, `/admin/people/${esc(person.id)}`)}</div>` : `<div class="card"><p>${esc(person.notes || "No notes.")}</p></div>`}
+    ${chairLogin}
     ${availabilityHtml}
     <div class="grid">
       <section class="card"><h2>Next 3 months</h2>${assignments}</section>

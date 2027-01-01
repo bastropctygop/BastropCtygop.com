@@ -1,0 +1,63 @@
+const status = document.getElementById("print-status");
+const params = new URLSearchParams(location.search);
+fetch("/admin/voter-map/data?" + params.toString(), { credentials: "same-origin", cache: "no-store" })
+  .then(async (response) => {
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "The list could not be loaded.");
+    render(data);
+    if (status) status.hidden = true;
+  })
+  .catch((error) => {
+    if (status) status.textContent = error.message || "The list could not be loaded.";
+  });
+
+document.querySelector(".print-now")?.addEventListener("click", () => window.print());
+
+function code(text) {
+  return Uint8Array.from(text || "", (ch) => ch.charCodeAt(0) - 48);
+}
+
+function phone(value) {
+  return value ? `(${value.slice(0, 3)}) ${value.slice(3, 6)}-${value.slice(6)}` : "";
+}
+
+function render(data) {
+  const body = document.getElementById("print-rows");
+  if (!data.n) {
+    body.innerHTML = `<tr><td colspan="10">No voters in this precinct.</td></tr>`;
+    return;
+  }
+  const names = data.name.split("\n");
+  const addrs = data.addrs.split("\n");
+  const addrIx = data.addr.split(",").map((token) => parseInt(token, 36));
+  const city = code(data.city);
+  const zip = code(data.zip);
+  const pct = code(data.pct);
+  const score = code(data.score);
+  const status = code(data.status);
+  const v24 = code(data.v24);
+  const v26 = code(data.v26);
+  const mob = data.mob ? data.mob.split(",") : [];
+  const mail = data.mail || {};
+  const rows = [];
+  for (let i = 0; i < data.n; i++) {
+    rows.push(`<tr>
+      <td>${esc(names[i])}</td>
+      <td>${esc(addrs[addrIx[i]] || "")}</td>
+      <td>${esc(data.cities[city[i]] || "")}</td>
+      <td>${esc(data.zips[zip[i]] || "")}</td>
+      <td>${esc(data.pcts[pct[i]] || "")}</td>
+      <td>${esc(data.vuid.substr(i * 10, 10))}</td>
+      <td>${esc(phone(mob[i] || ""))}</td>
+      <td>${esc(mail[String(i)] ? mail[String(i)][0] : "")}</td>
+      <td>${esc(data.scores[score[i]] || "")}</td>
+      <td>${status[i] ? "Suspense" : "Active"} · 2024 ${v24[i] ? "Voted" : "No"} · 2026 ${v26[i] ? "Voted" : "No"}</td>
+    </tr>`);
+  }
+  body.innerHTML = rows.join("");
+  document.getElementById("print-count").textContent = data.n.toLocaleString("en-US") + " voters";
+}
+
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (ch) => "&#" + ch.charCodeAt(0) + ";");
+}

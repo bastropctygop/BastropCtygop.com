@@ -59,6 +59,7 @@ const ERROR_NOTICES = new Set(["bad_login", "rate_limited", "unavailable", "forb
 const NAV = [
   ["/admin/dashboard", "Dashboard"],
   ["/admin/calendar", "Calendar"],
+  ["/admin/voter-map", "Voter map"],
   ["/admin/requests", "Event Requests"],
   ["/admin/office", "Office"],
   ["/admin/people", "People"],
@@ -257,7 +258,7 @@ export function empty(text) {
 }
 
 const COORDINATOR_NAV = new Set(["/admin/dashboard", "/admin/calendar", "/admin/office", "/admin/people", "/admin/requests", "/admin/about"]);
-const CHAIR_NAV = new Set(["/admin/dashboard", "/admin/calendar", "/admin/people"]);
+const CHAIR_NAV = new Set(["/admin/dashboard", "/admin/calendar", "/admin/people", "/admin/voter-map"]);
 
 /**
  * Links are the union of the signed-in account's roles. Admin sees every page.
